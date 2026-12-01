@@ -112,6 +112,26 @@ test('website demo, all filters, keyboard detail, theme persistence and responsi
   });
 });
 
+test('published beta downloads and local OCR feature catalog work without JavaScript', async () => {
+  await withBrowser(async browser => {
+    const page = await browser.newPage({ javaScriptEnabled: false });
+    await page.goto(url);
+    const release = 'https://github.com/yc-codes/Kept/releases';
+    const tag = 'v0.1.0-beta.1';
+    for (const [name, arch] of [['Download ARM64', 'arm64'], ['Download x86_64', 'x86_64']]) {
+      const link = page.getByRole('link', { name });
+      assert.equal(await link.getAttribute('href'), `${release}/download/${tag}/Kept-macOS-${arch}.zip`);
+      assert.ok(await link.isVisible());
+    }
+    assert.equal(await page.getByRole('link', { name: 'Release notes' }).getAttribute('href'), `${release}/tag/${tag}`);
+    assert.equal(await page.getByRole('link', { name: 'Features', exact: true }).getAttribute('href'), '#features');
+    assert.match(await page.locator('.ocr-feature').innerText(), /Recognition and full-text search run on your Mac/);
+    assert.equal(await page.locator('#features .features article').count(), 6);
+    assert.match(await page.locator('#features .feature-agent').innerText(), /read-only.*MCP server/s);
+    assert.match(await page.locator('.download-note').innerText(), /not yet notarized/);
+  });
+});
+
 test('seeded browser monkey test exercises 800 randomized demo actions', async () => {
   await withBrowser(async browser => {
     const page = await browser.newPage();
