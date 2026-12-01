@@ -5,7 +5,7 @@
 <h1 align="center">Kept</h1>
 
 <p align="center">
-  A local-first capture library for macOS.<br>
+  A local-first capture library for macOS with a built-in MCP server.<br>
   Save screenshots, links, images and notes in one place.
 </p>
 
