@@ -26,14 +26,23 @@ def check_icons(bundle, work):
     # Compare decoded pixels. iconutil may rewrite PNG metadata during packaging.
     icons = work / "Kept.iconset"
     subprocess.run(["iconutil", "-c", "iconset", icon, "-o", icons], check=True)
+
     def pixels(image):
         bmp = work / "icon.bmp"
         subprocess.run(["sips", "-s", "format", "bmp", image, "--out", bmp],
                        check=True, stdout=subprocess.DEVNULL)
         data = bmp.read_bytes()
-        return data[int.from_bytes(data[10:14], 'little'):]
+        width = int.from_bytes(data[18:22], "little")
+        height = abs(int.from_bytes(data[22:26], "little", signed=True))
+        if (width, height) != (256, 256):
+            raise AssertionError(f"Expected a 256 × 256 icon at {image}")
+        return data[int.from_bytes(data[10:14], "little"):]
 
-    if pixels(icons / "icon_256x256.png") != pixels(ROOT / "website/assets/kept-icon.png"):
+    app = pixels(icons / "icon_256x256.png")
+    site = pixels(ROOT / "website/assets/kept-icon.png")
+    # AppKit's antialiasing differs slightly between Intel and Apple silicon.
+    # Allow an average difference of a quarter of one 8-bit channel level.
+    if len(app) != len(site) or sum(abs(a - b) for a, b in zip(app, site)) > len(app) / 4:
         raise AssertionError("Refresh website/assets/kept-icon.png from build/AppIcon.iconset/icon_256x256.png")
     print("PASS app, Share extension and website icons", flush=True)
 
