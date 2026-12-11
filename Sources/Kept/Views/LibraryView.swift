@@ -613,7 +613,7 @@ struct ItemTable: View {
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(.secondary)
-        .padding(.leading, 12 + 10 + (columns.shortDate ? 0 : 52))
+        .padding(.leading, 12 + 10 + CGFloat(columns.shortDate ? 0 : 52))
         .padding(.trailing, 12 + 10)
         .frame(height: 30)
         .overlay(alignment: .bottom) {

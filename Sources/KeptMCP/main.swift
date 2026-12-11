@@ -5,7 +5,7 @@
 import Foundation
 import KeptCore
 
-let serverVersion = "0.2.0"
+let serverVersion = "0.2.1"
 let supportedProtocols = ["2025-06-18", "2025-03-26", "2024-11-05"]
 
 func write(_ object: Any) {
