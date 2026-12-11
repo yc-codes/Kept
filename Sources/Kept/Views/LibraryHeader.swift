@@ -180,7 +180,7 @@ struct LibraryHeader: View {
                 Button { library.saveClipboard() } label: { Label("Save Clipboard", icon: .clipboard) }
                 Button { library.showImportPanel() } label: { Label("Import Images…", icon: .images) }
             } label: {
-                KeptIcon.plus.image(size: 18)
+                Color.clear.frame(width: 35, height: 35)
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
@@ -188,7 +188,18 @@ struct LibraryHeader: View {
             .frame(width: 35, height: 35)
             .contentShape(Rectangle())
             .background(LibraryPalette.surface, in: RoundedRectangle(cornerRadius: 10))
-            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(LibraryPalette.line).allowsHitTesting(false) }
+            // macOS reserves space for the menu arrow even with its indicator hidden.
+            // Center the glyph on the full button and let the menu handle every click.
+            .overlay {
+                RoundedRectangle(cornerRadius: 10)
+                    .strokeBorder(LibraryPalette.line)
+                    .overlay {
+                        KeptIcon.plus.image(size: 20)
+                            .foregroundStyle(LibraryPalette.muted)
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
             .accessibilityLabel("More ways to save")
             .help("Save the clipboard or import images")
         }

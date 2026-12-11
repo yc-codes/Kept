@@ -134,7 +134,7 @@ test('published downloads and local OCR feature catalog work without JavaScript'
     const page = await browser.newPage({ javaScriptEnabled: false });
     await page.goto(url);
     const release = 'https://github.com/yc-codes/Kept/releases';
-    const tag = 'v0.2.1';
+    const tag = 'v0.2.2';
     for (const [name, arch] of [['Apple silicon', 'arm64'], ['Intel Mac', 'x86_64']]) {
       const link = page.getByRole('link', { name });
       assert.equal(await link.getAttribute('href'), `${release}/download/${tag}/Kept-macOS-${arch}.zip`);
