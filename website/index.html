@@ -1,188 +1,142 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Kept is a free, open-source capture library for macOS. Save screen snips, images, links, and text, then find them again with on-device OCR search.">
-  <meta name="theme-color" content="#151513">
-  <title>Kept — A capture library for Mac</title>
-  <link rel="icon" href="assets/kept-icon.png">
+  <meta name="description" content="Save screenshots, images, links, and notes in one private library on your Mac. Search inside screenshots, import bookmarks, and connect your AI tools. Free and open source.">
+  <meta name="theme-color" content="#faf9f6">
+  <title>Kept — A private capture library for Mac</title>
+  <link rel="icon" href="assets/kept-icon.png?v=2">
+  <link rel="preload" href="assets/fonts/newsreader-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script src="site.js" defer></script>
 </head>
-<body>
+<body id="top">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="all" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="favorites" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 1-5 5 .99 7L12 18.1l-6.2 3.3 1.1-7-5-5 7-1Z"/></symbol>
+    <symbol id="image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
+    <symbol id="snip" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3M8 12h8m-4-4v8"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2m3 4a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></symbol>
+    <symbol id="text" viewBox="0 0 24 24"><path d="M4 7V4h16v3m-8-3v16m-4 0h8"/></symbol>
+    <symbol id="lens" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="sidebar" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M9 4v16"/></symbol>
+    <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M17.1 1c.1 1.4-.5 2.8-1.3 3.7-.9 1-2.2 1.8-3.6 1.7-.2-1.3.5-2.7 1.3-3.6C14.4 1.8 15.9 1.1 17.1 1ZM21 8.7c-2.9 1.9-2.5 6.6.8 7.9-.5 1.5-1.3 3-2.4 4.4-1.2 1.6-2.3 2.4-4.3 1.5-2-.8-3.1-.8-5.1 0-1.9.8-3.2.1-4.5-1.6C1.8 16 1.7 10 5.1 7.5c1.8-1.3 3.4-1.4 5.6-.5 1.5.6 1.7.6 3.4-.1 2.7-1 5.3-.5 6.9 1.8Z"/></symbol>
+  </svg>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="shell top" id="top">
-    <a class="brand" href="#top"><img src="assets/kept-icon.png" width="35" height="35" alt="">Kept</a>
-    <nav aria-label="Main navigation">
+  <header class="top">
+    <a class="brand" href="#top"><img src="assets/kept-icon.png?v=2" width="46" height="46" alt="">Kept</a>
+    <nav id="nav" aria-label="Main navigation">
       <a href="#features">Features</a>
-      <a href="#films">Product films</a>
-      <a href="#demo">Demo</a>
+      <a href="#demo">Live demo</a>
       <a href="#agents">Agents</a>
+      <a href="#faq">FAQ</a>
     </nav>
     <div class="top-actions">
-      <button class="theme" type="button" aria-label="Switch to light theme"><span aria-hidden="true">☼</span></button>
-      <a class="small-button" href="#get-kept">Get Kept <span aria-hidden="true">↗</span></a>
+      <a class="github" aria-label="Kept on GitHub" href="https://github.com/yc-codes/Kept">
+        <svg viewBox="0 0 16 16" fill="currentColor" stroke="none"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.49c-2.23.49-2.7-.94-2.7-.94-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.71 1.22 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.96 0-.88.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.7 7.7 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.08-1.87 3.75-3.65 3.95.29.25.54.74.54 1.49v2.19c0 .21.14.46.55.38A8 8 0 0 0 8 0Z"/></svg>
+      </a>
+      <a class="button primary small" href="#get-kept">Download <svg><use href="#download"/></svg></a>
+      <button class="menu" aria-label="Menu" aria-controls="nav" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
     </div>
   </header>
+
   <main id="main">
-    <section class="shell hero" aria-labelledby="headline">
-      <div class="hero-copy">
-        <p class="eyebrow"><span></span> A CAPTURE LIBRARY FOR MAC</p>
-        <h1 id="headline">Keep what<br> <em>catches <span class="keep">your eye.</span></em></h1>
-        <p class="intro">Snip your screen, save what you copy, and search even the words inside screenshots. Everything lives in a private library on your Mac.</p>
-        <div class="actions">
-          <a class="button primary" href="#get-kept">Download for Mac <span aria-hidden="true">↓</span></a>
-          <a class="button secondary" href="#films">Watch Kept <span aria-hidden="true">▷</span></a>
-        </div>
-        <p class="release-note"><a href="https://github.com/yc-codes/Kept/releases/tag/v0.1.0-beta.1">v0.1.0 Beta 1</a> · macOS 14+ · <a href="https://github.com/yc-codes/Kept">Open source (MIT)</a></p>
+    <section class="hero" aria-labelledby="headline">
+      <h1 id="headline">Keep what<br>catches <em>your eye.<svg viewBox="0 0 365 28" preserveAspectRatio="none" aria-hidden="true"><path d="M2 21C73 7 221 -3 324 4Q369 7 364 13Q363 14 352 13C249 3 104 14 6 26Q-2 27 2 21Z"/><path d="M55 24Q180 7 305 13C320 14 316 16 312 16Q184 14 56 27Z"/></svg></em></h1>
+      <p class="intro">Save screenshots, links, images, and notes in one place.<br> Search everything, right on your Mac.</p>
+      <div class="actions">
+        <a class="button primary" href="#get-kept"><svg><use href="#apple"/></svg>Download for Mac</a>
+        <a class="button secondary" href="#films"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l5.5-3.5Z" fill="currentColor" stroke-width="1.2"/></svg>Watch demo</a>
       </div>
-      <figure class="showcase">
-        <div class="stage">
-          <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
-          <picture class="app-window">
-            <img id="library-shot" src="assets/library-dark.webp" alt="Kept’s native library window showing a grid of saved images, links, and text beside its category sidebar." width="1160" height="740" fetchpriority="high">
-          </picture>
-        </div>
-        <figcaption><span><i></i> THE KEPT LIBRARY</span><span>MACOS 14+</span></figcaption>
-      </figure>
+      <p class="release-note">Free &amp; open source <span>·</span> macOS 14+</p>
+      <div class="scraps" role="group" aria-label="Sample captures">
+        <button class="photo" data-sample="photo" aria-label="Open Dolomites photo">
+          <img src="assets/dolomites.webp" alt="">
+          <svg class="rays" viewBox="0 0 50 50"><path d="M8 32Q16 32 26 36M15 10Q23 18 31 25M38 4L41 20"/></svg>
+        </button>
+        <button class="butterfly" data-sample="butterfly" aria-label="Open Butterfly sticker">
+          <svg viewBox="0 0 158 94"><path d="M2 72C28 87 84 87 96 51 106 18 60 22 69 51 75 71 121 67 155 2"/></svg>
+          <img src="assets/butterfly.webp" alt="">
+        </button>
+        <button class="note" data-sample="note" aria-label="Open Handwritten note">
+          <img src="assets/note.webp" alt="">
+          <svg viewBox="0 0 66 64"><path d="M21 2Q20 23 3 28Q21 29 23 51Q24 31 39 27Q23 24 21 2ZM51 32Q50 44 41 46Q50 47 52 60Q52 49 62 46Q52 45 51 32Z"/></svg>
+        </button>
+        <button class="bookmark" data-sample="bookmark" aria-label="Open figma.com bookmark">
+          <svg viewBox="0 0 20 30" stroke="none"><path fill="#f24e1e" d="M5 0H10V10H5a5 5 0 0 1 0-10"/><path fill="#ff7262" d="M10 0h5a5 5 0 0 1 0 10h-5"/><path fill="#a259ff" d="M5 10H10V20H5a5 5 0 0 1 0-10"/><circle fill="#1abcfe" cx="15" cy="15" r="5"/><path fill="#0acf83" d="M5 20H10v5a5 5 0 1 1-5-5"/></svg>
+          figma.com <svg><use href="#arrow"/></svg>
+        </button>
+      </div>
     </section>
 
-    <section id="features" class="shell section" aria-labelledby="features-title">
-      <p class="eyebrow"><span></span> FEATURES</p>
-      <h2 id="features-title">From caught to found.</h2>
-      <p class="section-intro">One place for the things you capture, the references you collect, and the ideas you want to keep.</p>
-      <article class="ocr-feature">
-        <div>
-          <p class="eyebrow"><span></span> ON-DEVICE OCR SEARCH</p>
-          <h3>Find the words inside your screenshots.</h3>
-          <p>Kept recognizes text in snips and imported images using Apple's Vision framework. Search for a word from an error message, a receipt, or a slide — even if you never named the image.</p>
-          <p>Recognition and full-text search run on your Mac. No cloud OCR service or internet connection needed.</p>
-          <a class="text-link" href="#demo">Explore the sample library <span aria-hidden="true">↘</span></a>
+    <section id="demo" class="shell" aria-label="Interactive sample library">
+      <a class="annotation" href="#demo">Try it out
+        <svg viewBox="0 0 66 52"><path d="M61 2Q66 36 6 44m11-15Q10 38 3 44l20 5"/></svg>
+      </a>
+      <div class="library">
+        <div class="window-controls">
+          <span class="lights" aria-hidden="true"></span>
+          <button class="toggle" aria-controls="filters" aria-expanded="true" aria-label="Toggle sidebar"><svg><use href="#sidebar"/></svg></button>
         </div>
-        <div class="ocr-example">
-          <p class="example-label">EXAMPLE · SAVED SCREENSHOT</p>
-          <div class="ocr-snippet">
-            <span>Build report</span>
-            <strong>Missing <mark>dependency</mark></strong>
-            <small>Package could not be resolved.</small>
+        <div class="filters" id="filters" role="group" aria-label="Filter sample library">
+          <button data-filter="all" aria-pressed="true"><svg><use href="#all"/></svg><span>All Items</span><small></small></button>
+          <button data-filter="favorites" aria-pressed="false"><svg><use href="#favorites"/></svg><span>Favorites</span><small></small></button>
+          <span>Kinds</span>
+          <button data-filter="snip" aria-pressed="false"><svg><use href="#snip"/></svg><span>Snips</span><small></small></button>
+          <button data-filter="image" aria-pressed="false"><svg><use href="#image"/></svg><span>Images</span><small></small></button>
+          <button data-filter="link" aria-pressed="false"><svg><use href="#link"/></svg><span>Links</span><small></small></button>
+          <button data-filter="text" aria-pressed="false"><svg><use href="#text"/></svg><span>Text</span><small></small></button>
+        </div>
+        <div class="toolbar">
+          <h2 id="library-title">All Items</h2>
+          <label class="search"><svg><use href="#lens"/></svg>
+            <input id="search" type="search" placeholder="Search…" aria-label="Search sample library" aria-keyshortcuts="Meta+k Control+k">
+            <kbd>⌘ K</kbd>
+          </label>
+          <div class="views" role="group" aria-label="Library view">
+            <button data-view="grid" aria-label="Grid view" aria-pressed="true"><svg><use href="#all"/></svg></button>
+            <button data-view="list" aria-label="List view" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 6h.5M4 12h.5M4 18h.5M9 6h12M9 12h12M9 18h12"/></svg></button>
           </div>
-          <div class="ocr-query"><span aria-hidden="true">⌕</span> dependency <span class="ocr-match">1 match</span></div>
-          <p>Search the text in the image, not just its filename.</p>
         </div>
-      </article>
+        <div class="library-body" tabindex="0" role="region" aria-label="Sample captures">
+          <div id="results" data-view="grid"></div>
+          <div class="empty" hidden><svg><use href="#lens"/></svg><p>No matching captures</p><button>Show all items</button></div>
+          <noscript>Enable JavaScript to explore the sample library.<img src="assets/library-light.webp?v=2" alt="The Kept library on Mac"></noscript>
+        </div>
+      </div>
+      <div class="caption"><span>Interactive demo · Sample library</span><span id="result-count" role="status"></span></div>
+    </section>
+
+    <section id="features" class="shell section">
+      <h2>From capture to <em>quick search.</em></h2>
       <div class="features" id="workflow">
         <article>
-          <div class="feature-mark" aria-hidden="true">⌗</div><h3>Capture &amp; import</h3>
-          <ul>
-            <li>Region snips saved and copied at once with <kbd>⌃⌥S</kbd>.</li>
-            <li>Manual clipboard saves and opt-in automatic capture of images, links, and text.</li>
-            <li>Drag and drop, image imports, animated GIFs, and macOS Share menu support.</li>
-          </ul>
+          <svg><use href="#snip"/></svg>
+          <h3>Grab a screenshot</h3>
+          <p>Press <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>S</kbd> and drag to snip. Kept saves the image and copies it to your clipboard, ready to paste.</p>
         </article>
         <article>
-          <div class="feature-mark" aria-hidden="true">⌕</div><h3>Search &amp; reuse</h3>
-          <ul>
-            <li>Search recognized image text, titles, notes, URLs, and saved text.</li>
-            <li>Global Quick Search with <kbd>⌃⌥K</kbd>, arrow-key navigation, and instant copying.</li>
-            <li>Open images, revisit links, or jump straight to an item in the library.</li>
-          </ul>
+          <svg><use href="#link"/></svg>
+          <h3>Bring it all together</h3>
+          <p>Drag in images and GIFs, save text and links from the Share menu, or sync GitHub Stars, Raindrop.io bookmarks, and RSS feeds.</p>
         </article>
         <article>
-          <div class="feature-mark" aria-hidden="true">▤</div><h3>Organize your library</h3>
-          <ul>
-            <li>Filter by images, links, text, or favorites.</li>
-            <li>Edit titles, add notes, star important captures, or delete items you no longer need.</li>
-            <li>Inspect recognized text, capture details, and source apps; avoid duplicate saves.</li>
-          </ul>
-        </article>
-        <article>
-          <div class="feature-mark" aria-hidden="true">◎</div><h3>Privacy by default</h3>
-          <ul>
-            <li>Local SQLite library, images, and search index; no Kept account required.</li>
-            <li>Exclude apps or pause automatic clipboard capture without disabling manual saves.</li>
-            <li>Skips supported password managers and private clipboard items.</li>
-          </ul>
-        </article>
-        <article>
-          <div class="feature-mark" aria-hidden="true">↻</div><h3>Connect your collections</h3>
-          <ul>
-            <li>Import GitHub Stars, Raindrop.io bookmarks, and RSS/Atom feeds.</li>
-            <li>Sync automatically or refresh on demand, with multiple accounts and feeds.</li>
-            <li>Read-only connections with tokens stored in the macOS Keychain.</li>
-          </ul>
-        </article>
-        <article>
-          <div class="feature-mark" aria-hidden="true">⌘</div><h3>Make it your own</h3>
-          <ul>
-            <li>Light, dark, or system appearance and customizable accent colors.</li>
-            <li>Adjust card size, thumbnail cropping, and sidebar counts.</li>
-            <li>Custom global keyboard shortcuts and handy menu bar controls.</li>
-          </ul>
+          <svg><use href="#lens"/></svg>
+          <h3>Find it from any app</h3>
+          <p>Press <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>K</kbd> to search titles, notes, URLs, and even words inside screenshots. Text recognition runs on your Mac.</p>
+          <details><summary>See Quick Search</summary><img loading="lazy" src="assets/quick-search.webp?v=2" width="1095" height="675" alt="Quick Search on Mac showing recent captures, a selected image preview and keyboard shortcuts"></details>
         </article>
       </div>
-      <article class="feature-agent">
-        <div><h3>Connect your AI tools with MCP.</h3><p>Give Claude Code, Codex, Cursor, or Claude Desktop read-only access to your captures, images, notes, and search results via Kept's bundled local MCP server.</p></div>
-        <a class="button secondary" href="#agents">Explore agent integration <span aria-hidden="true">↘</span></a>
-      </article>
-    </section>
-
-    <section id="films" class="shell section films" aria-labelledby="films-title">
-      <div class="film-heading">
-        <div>
-          <p class="eyebrow"><span></span> PRODUCT FILMS</p>
-          <h2 id="films-title">Inside the sample library.</h2>
-        </div>
-        <a href="#demo">Try it yourself <span aria-hidden="true">↘</span></a>
-      </div>
-      <div class="film-grid">
-        <article>
-          <video controls playsinline preload="none" poster="assets/find-image.jpg" width="960" height="620" aria-labelledby="image-film-title" aria-describedby="image-film-desc" src="assets/find-image.mp4"></video>
-          <h3 id="image-film-title">Find a photo by its note.</h3>
-          <p id="image-film-desc">Search for “ridge” and open the alpine snip to read the note saved with it.</p>
-        </article>
-        <article>
-          <video controls playsinline preload="none" poster="assets/saved-link.jpg" width="960" height="620" aria-labelledby="link-film-title" aria-describedby="link-film-desc" src="assets/saved-link.mp4"></video>
-          <h3 id="link-film-title">Revisit a saved link.</h3>
-          <p id="link-film-desc">Filter the library to Links and open a reference to see its URL and moodboard note.</p>
-        </article>
-      </div>
-    </section>
-
-    <section id="demo" class="shell section">
-      <p class="eyebrow"><span></span> INTERACTIVE DEMO</p>
-      <h2>Find a little something.</h2>
-      <p class="section-intro">Explore a sample Kept library. Try searching for “ridge” to match a note or “studio” to find a text clip. This browser demo uses sample data; live OCR runs in the Mac app.</p>
-      <div class="demo">
-        <div class="demo-toolbar">
-          <strong><img src="assets/kept-icon.png" width="26" height="26" alt=""> Sample library</strong>
-          <input id="search" type="search" aria-label="Search sample library" placeholder="Search sample library…">
-        </div>
-        <div class="filters" role="group" aria-label="Filter sample library">
-          <button type="button" data-filter="all" aria-pressed="true">All items</button>
-          <button type="button" data-filter="image" aria-pressed="false">Images</button>
-          <button type="button" data-filter="link" aria-pressed="false">Links</button>
-          <button type="button" data-filter="text" aria-pressed="false">Text</button>
-          <button type="button" data-filter="favorites" aria-pressed="false">Favorites</button>
-        </div>
-        <p id="result-count" role="status"></p>
-        <div id="results" class="results"></div>
-        <noscript><p>Enable JavaScript to search and filter the sample library.</p></noscript>
-      </div>
-      <details class="native-preview">
-        <summary>See Quick Search in the Mac app</summary>
-        <img src="assets/quick-search.webp" alt="Kept’s floating Quick Search panel with recent captures and shortcuts to copy a result or open it in the library." width="1000" height="647" loading="lazy">
-      </details>
-      <dialog id="item-dialog" aria-labelledby="item-title">
-        <form method="dialog"><button class="theme close" aria-label="Close capture">×</button></form>
-        <div id="item-detail"></div>
-      </dialog>
     </section>
 
     <section id="agents" class="shell section">
-      <p class="eyebrow"><span></span> AGENTS</p>
-      <h2>Snip the bugs. Say <em>“Kept fix last 4”.</em></h2>
-      <p class="section-intro">Capture what is wrong as you spot it, then hand the lot to Claude Code or Codex in four words. Kept passes over your latest captures, with your notes, and the agent gets to work.</p>
+      <h2>Show your agent <em>what you see.</em></h2>
+      <p class="section-intro">Snip a few bugs as you work. Ask your coding agent to fix them using the screenshots and notes in Kept.</p>
       <div class="agent-panel">
         <div class="agent-demo">
           <p class="demo-bar"><span>CODING AGENT · ~/acme-web</span><button type="button" class="demo-replay" hidden>REPLAY ↺</button></p>
@@ -224,39 +178,66 @@
           </div>
         </div>
       </div>
-      <div class="agent-facts">
-        <article><h3>Read-only.</h3><p>Agents can search your library and read what you saved. They cannot add, change, or delete anything.</p></article>
-        <article><h3>On your Mac.</h3><p>Captures and their search index live in a local SQLite library. An agent that runs its model in the cloud sends what it reads to that provider.</p></article>
-        <article><h3>Four tools.</h3><p><code>get_latest</code> for what you just captured, <code>search_library</code> and <code>list_recent</code> to find older items, and <code>get_item</code> to open one. Compatible clients also expose <code>fix</code> and <code>last</code> prompts.</p></article>
+      <p class="privacy">Kept’s local MCP server gives agents read-only access to your library. Agents using cloud models may share what they read with their provider. <a href="https://github.com/yc-codes/Kept/blob/main/docs/guide.md#connect-an-agent">Read the setup guide ↗</a></p>
+    </section>
+
+    <section class="shell section" id="faq">
+      <h2>Questions, <em>answered.</em></h2>
+      <div class="questions">
+        <details><summary>Where does Kept store my captures?</summary>
+          <p>Your images, notes, and search index live on your Mac. No Kept account is required. Open Settings → Capture → Show in Finder to see your library.</p></details>
+        <details><summary>Does Kept save everything I copy?</summary>
+          <p>Automatic clipboard capture is off by default. To save the current clipboard, press ⌘⇧V in Kept. In Settings → Capture you can turn on automatic saves for images, links, or text, exclude apps, and pause capture at any time.</p></details>
+        <details><summary>Can I search the text in a screenshot?</summary>
+          <p>Yes. Kept uses Apple’s Vision framework to recognize text on your Mac, even offline. Search for a word from a receipt or an error message to find the original image. The demo above uses sample data.</p></details>
+        <details><summary>How can I organize my library?</summary>
+          <p>Star your favorites, edit titles, and add notes in the inspector. Filter by kind or search across all your captures. You can also change the layout, colors, and keyboard shortcuts in Settings.</p></details>
+        <details><summary>Is Kept free?</summary>
+          <p>Yes. Kept is free and open source under the <a href="https://github.com/yc-codes/Kept/blob/main/LICENSE">MIT License</a>. You can download the beta below or <a href="https://github.com/yc-codes/Kept#build-from-source">build from source</a>.</p></details>
       </div>
     </section>
 
-    <section id="get-kept" class="shell section get" aria-labelledby="get-title">
-      <img src="assets/kept-icon.png" width="74" height="74" alt="">
-      <p class="eyebrow"><span></span> V0.1.0 BETA 1</p>
-      <h2 id="get-title">Make it yours.</h2>
-      <p>Free and open source under the MIT License. Download the beta for your Mac — requires macOS 14 Sonoma or later.</p>
-      <div class="downloads">
-        <article>
-          <h3>Apple Silicon</h3>
-          <p>Macs with an Apple M-series chip.</p>
-          <a class="button primary" href="https://github.com/yc-codes/Kept/releases/download/v0.1.0-beta.1/Kept-macOS-arm64.zip">Download ARM64 <span aria-hidden="true">↓</span></a>
-        </article>
-        <article>
-          <h3>Intel</h3>
-          <p>Macs with an Intel processor.</p>
-          <a class="button secondary" href="https://github.com/yc-codes/Kept/releases/download/v0.1.0-beta.1/Kept-macOS-x86_64.zip">Download x86_64 <span aria-hidden="true">↓</span></a>
-        </article>
+    <section id="get-kept" class="shell section get">
+      <img src="assets/kept-icon.png?v=2" width="84" height="84" alt="">
+      <h2>Get Kept <em>for Mac.</em></h2>
+      <p>Free &amp; open source · v0.2.0 · macOS 14 or later</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/yc-codes/Kept/releases/download/v0.2.0/Kept-macOS-arm64.zip"><svg><use href="#download"/></svg>Apple silicon</a>
+        <a class="button secondary" href="https://github.com/yc-codes/Kept/releases/download/v0.2.0/Kept-macOS-x86_64.zip"><svg><use href="#download"/></svg>Intel Mac</a>
       </div>
-      <p class="download-note">Not sure which to choose? Check Apple menu → About This Mac. Unzip the download, move Kept.app to Applications, and open it. Beta builds are ad-hoc signed and not yet notarized; if macOS blocks the app, you can build from source.</p>
-      <div class="download-links">
-        <a href="https://github.com/yc-codes/Kept/releases/tag/v0.1.0-beta.1">Release notes ↗</a>
-        <a href="https://github.com/yc-codes/Kept#build-and-run">Build from source ↗</a>
-        <a href="https://github.com/yc-codes/Kept/actions">Builds &amp; CI ↗</a>
-      </div>
+      <p class="instructions">Check Apple menu → About This Mac for your chip. Choose Apple silicon for M-series chips. Unzip the file and move Kept to Applications.</p>
+      <p class="instructions">This release isn’t notarized. If macOS blocks it, you can <a href="https://github.com/yc-codes/Kept#build-from-source">build from source</a>.</p>
     </section>
   </main>
-  <footer class="shell footer"><a class="brand" href="#top"><img src="assets/kept-icon.png" width="30" height="30" alt="">Kept</a><span>A local-first capture library for Mac.</span><div class="footer-links"><a href="https://github.com/yc-codes/Kept">GitHub ↗</a><a href="https://github.com/yc-codes/Kept/blob/main/LICENSE">MIT License ↗</a><a href="#top">Back to top ↑</a></div></footer>
-  <template id="capture-template"><button class="capture" type="button"><div class="capture-preview"></div><span class="capture-kind"></span><strong></strong></button></template>
+  <footer class="shell">
+    <a class="brand" href="#top"><img src="assets/kept-icon.png?v=2" width="38" height="38" alt="">Kept</a>
+    <a href="https://github.com/yc-codes/Kept/blob/main/docs/guide.md">Documentation ↗</a>
+    <a href="https://github.com/yc-codes/Kept/releases/tag/v0.2.0">Release notes ↗</a>
+    <a href="https://github.com/yc-codes/Kept">GitHub ↗</a>
+    <button class="theme">Dark mode</button>
+  </footer>
+
+  <dialog id="item-dialog" aria-labelledby="item-title">
+    <form method="dialog"><button class="close" aria-label="Close capture"><svg><use href="#x"/></svg></button></form>
+    <h2 id="item-title"></h2>
+    <div id="item-detail"></div>
+    <button id="favorite"><svg><use href="#favorites"/></svg><span></span></button>
+  </dialog>
+  <template id="capture-template">
+    <button class="capture">
+      <span class="capture-preview" aria-hidden="true"></span>
+      <span class="capture-name"><svg><use/></svg><strong></strong><svg class="star" aria-label="Favorite" role="img"><use href="#favorites"/></svg></span>
+    </button>
+  </template>
+  <dialog id="films" aria-labelledby="film-title">
+    <form method="dialog"><button class="close" aria-label="Close video"><svg><use href="#x"/></svg></button></form>
+    <h2 id="film-title">Kept in action</h2>
+    <div class="film-options">
+      <button aria-pressed="true">Find an image</button>
+      <button aria-pressed="false">Revisit a link</button>
+    </div>
+    <video controls playsinline preload="none" poster="assets/find-image.jpg?v=2" width="1160" height="740" aria-label="Searching for ridge to find a saved photo by its note" src="assets/find-image.mp4?v=2"></video>
+    <video hidden controls playsinline preload="none" poster="assets/saved-link.jpg?v=2" width="1160" height="740" aria-label="Filtering the library to links to see a saved URL and note" src="assets/saved-link.mp4?v=2"></video>
+  </dialog>
 </body>
 </html>

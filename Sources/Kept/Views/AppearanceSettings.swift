@@ -4,16 +4,16 @@ struct AppearanceSettingsTab: View {
     @EnvironmentObject private var settings: CaptureSettings
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            section("Theme", "Choose how Kept looks, or match your Mac’s appearance.") {
-                HStack(spacing: 12) {
-                    ForEach(AppTheme.allCases, id: \.self) { theme in
-                        themeButton(theme)
-                    }
+        VStack(alignment: .leading, spacing: 18) {
+            SettingsHeading("Appearance", "Choose a theme or follow the appearance of your Mac.")
+            HStack(spacing: 12) {
+                ForEach(AppTheme.allCases, id: \.self) { theme in
+                    themeButton(theme)
                 }
             }
 
-            section("Accent color", "Used for selection, primary buttons and highlights.") {
+            VStack(alignment: .leading, spacing: 9) {
+                Text("Accent color").font(.headline)
                 HStack(spacing: 10) {
                     ForEach(AccentChoice.allCases) { accent in
                         AccentSwatch(accent: accent, selected: settings.accent == accent) {
@@ -31,9 +31,10 @@ struct AppearanceSettingsTab: View {
                 .settingsCard()
             }
 
-            section("Library", "How saved items are laid out in the main window.") {
+            VStack(alignment: .leading, spacing: 9) {
+                Text("Library layout").font(.headline)
                 VStack(spacing: 0) {
-                    row("Card size", "Smaller cards fit more on screen.") {
+                    SettingsRow(icon: .squaresFour, title: "Card size", detail: "Smaller cards fit more on screen.") {
                         // Drawn by hand: the system segmented control brightens the tint under its white
                         // label, which made some accents hard to read.
                         HStack(spacing: 2) {
@@ -61,53 +62,20 @@ struct AppearanceSettingsTab: View {
                         .accessibilityElement(children: .contain)
                         .accessibilityLabel("Card size")
                     }
-                    Divider().padding(.leading, 12)
-                    row("Crop images to fill cards", "Turn off to see each picture whole.") {
+                    Divider().padding(.leading, 54)
+                    SettingsRow(icon: .cornersOut, title: "Crop images to fill cards", detail: "Turn off to see each picture whole.") {
                         Toggle("Crop images to fill cards", isOn: $settings.cropThumbnails).labelsHidden()
                     }
-                    Divider().padding(.leading, 12)
-                    row("Show counts in the sidebar", "The number of items next to each filter.") {
+                    Divider().padding(.leading, 54)
+                    SettingsRow(icon: .listBullets, title: "Show counts in the sidebar", detail: "Display a total next to each filter.") {
                         Toggle("Show counts in the sidebar", isOn: $settings.showSidebarCounts).labelsHidden()
                     }
                 }
                 .toggleStyle(.switch)
+                .controlSize(.small)
                 .settingsCard()
             }
         }
-        .padding(20)
-    }
-
-    private func section<Content: View>(
-        _ title: String, _ detail: String, @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
-                Text(detail)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-            content()
-        }
-    }
-
-    private func row<Control: View>(
-        _ title: String, _ detail: String, @ViewBuilder control: () -> Control
-    ) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                Text(detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 12)
-            control()
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
     }
 
     private func themeButton(_ theme: AppTheme) -> some View {
@@ -186,8 +154,8 @@ extension View {
     /// The rounded, bordered group that settings rows sit in.
     func settingsCard() -> some View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-        return background(Color(nsColor: .controlBackgroundColor), in: shape)
-            .overlay { shape.strokeBorder(Color(nsColor: .separatorColor)) }
+        return background(LibraryPalette.surface, in: shape)
+            .overlay { shape.strokeBorder(LibraryPalette.line) }
     }
 }
 
@@ -216,70 +184,74 @@ private struct ThemePreview: View {
     }
 
     private var libraryPreview: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 3) {
-                ForEach(0..<3) { _ in
-                    Circle().fill(.tertiary).frame(width: 3, height: 3)
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 2) {
+                    ForEach(0..<3) { _ in Circle().fill(.tertiary).frame(width: 3, height: 3) }
                 }
-                Spacer()
-                KeptIcon.magnifyingGlass.image(size: 8)
-                    .foregroundStyle(.secondary)
-                bar(width: 21)
+                bar(width: 18).padding(.top, 3)
+                bar(width: 16)
+                    .padding(.horizontal, 3)
+                    .frame(width: 26, height: 9, alignment: .leading)
+                    .background(LibraryPalette.accent.opacity(0.18), in: RoundedRectangle(cornerRadius: 3))
+                bar(width: 20)
+                bar(width: 14)
             }
-            .padding(.horizontal, 7)
-            .frame(height: 16)
-            .background(LibraryPalette.surface, in: Rectangle())
+            .padding(6)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .background(LibraryPalette.sidebar)
 
-            Rectangle().fill(LibraryPalette.line).frame(height: 1)
+            Rectangle().fill(LibraryPalette.line).frame(width: 1)
 
-            HStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 6) {
-                    KeptIcon.tray.image(size: 9)
-                        .foregroundStyle(LibraryPalette.accent)
-                    bar(width: 19)
-                    bar(width: 14)
-                    bar(width: 17)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Capsule().fill(.secondary).frame(width: 27, height: 4)
+                    Spacer()
+                    RoundedRectangle(cornerRadius: 2).fill(LibraryPalette.accent).frame(width: 17, height: 6)
                 }
-                .frame(width: 26, alignment: .leading)
-                .padding(6)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .background(LibraryPalette.sidebar, in: Rectangle())
-
-                Rectangle().fill(LibraryPalette.line).frame(width: 1)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Capsule().fill(.secondary).frame(width: 31, height: 4)
-                    HStack(spacing: 5) {
-                        tile(.image)
-                        tile(.link)
-                    }
+                HStack(spacing: 3) {
+                    KeptIcon.magnifyingGlass.image(size: 7)
+                    bar(width: 22)
                 }
-                .padding(7)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(LibraryPalette.canvas, in: Rectangle())
+                .foregroundStyle(.secondary)
+                .padding(.leading, 3)
+                .frame(width: 48, height: 11, alignment: .leading)
+                .background(LibraryPalette.surface, in: RoundedRectangle(cornerRadius: 3))
+                HStack(spacing: 5) {
+                    tile(.mountains)
+                    tile(.quotes)
+                }
             }
+            .padding(7)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(LibraryPalette.canvas)
         }
-        .background(LibraryPalette.canvas, in: Rectangle())
     }
 
     private func bar(width: CGFloat) -> some View {
-        Capsule().fill(.quaternary).frame(width: width, height: 3)
+        Capsule().fill(.secondary.opacity(0.4)).frame(width: width, height: 3)
     }
 
     private func tile(_ icon: KeptIcon) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            icon.image(size: 13)
-                .foregroundStyle(LibraryPalette.accent)
+            icon.image(size: 15)
+                .foregroundStyle(icon == .quotes ? AnyShapeStyle(LibraryPalette.accent) : AnyShapeStyle(.white))
                 .frame(maxWidth: .infinity)
-                .frame(height: 28)
-                .background(LibraryPalette.inset, in: Rectangle())
+                .frame(height: 30)
+                .background {
+                    if icon == .quotes {
+                        LibraryPalette.paper
+                    } else {
+                        LinearGradient(colors: [.teal, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    }
+                }
             bar(width: 15)
                 .padding(.leading, 4)
                 .padding(.bottom, 4)
         }
-        .background(LibraryPalette.surface, in: Rectangle())
-        .clipShape(.rect(cornerRadius: 3))
-        .overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(LibraryPalette.line) }
+        .background(LibraryPalette.surface)
+        .clipShape(.rect(cornerRadius: 4))
+        .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(LibraryPalette.line) }
     }
 }
 

@@ -9,80 +9,69 @@ struct ConnectorSettingsTab: View {
     @Local private var removing: Connection?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Bring in what you save elsewhere").font(.headline)
-                Text("A connector signs in to a service and keeps adding what you save there. Kept only reads from the service and never changes anything on it.")
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        VStack(alignment: .leading, spacing: 19) {
+            SettingsHeading("Connectors", "Bring saved links from other services into your library.")
 
-            Group {
-                if center.connections.isEmpty {
-                    VStack(spacing: 6) {
-                        KeptIcon.plugsConnected.image(size: 22)
-                            .foregroundStyle(.secondary)
-                        Text("No connectors yet")
-                        Text("Add one to start saving from it. You can add the same service more than once, for example with two accounts.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 40)
-                    .padding(.vertical, 22)
-                } else {
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            ForEach(center.connections) { connection in
-                                if connection.id != center.connections.first?.id { Divider().padding(.leading, 46) }
-                                ConnectionRow(
-                                    connection: connection,
-                                    onEdit: {
-                                        if let connector = connection.connector {
-                                            draft = ConnectionDraft(connector: connector, existing: connection)
-                                        }
-                                    },
-                                    onRemove: { removing = connection })
-                            }
+            VStack(alignment: .leading, spacing: 9) {
+                HStack {
+                    Text("Your connections").font(.headline)
+                    Spacer()
+                    Button("Sync All Now") { center.syncAll() }
+                        .buttonStyle(LibraryButtonStyle(compact: true))
+                        .disabled(!center.connections.contains { $0.enabled })
+                }
+                VStack(spacing: 0) {
+                    if center.connections.isEmpty {
+                        SettingsRow(icon: .plugsConnected, title: "No connectors yet", detail: "Choose a service below to start syncing.") {}
+                    } else {
+                        ForEach(center.connections) { connection in
+                            if connection.id != center.connections.first?.id { Divider().padding(.leading, 54) }
+                            ConnectionRow(
+                                connection: connection,
+                                onEdit: {
+                                    if let connector = connection.connector {
+                                        draft = ConnectionDraft(connector: connector, existing: connection)
+                                    }
+                                },
+                                onRemove: { removing = connection })
                         }
                     }
-                    .frame(maxHeight: 280)
-                    .fixedSize(horizontal: false, vertical: true)
                 }
-            }
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color(nsColor: .separatorColor))
+                .settingsCard()
             }
 
-            HStack {
-                Menu("Add Connector") {
+            VStack(alignment: .leading, spacing: 9) {
+                Text("Add Connector").font(.headline)
+                VStack(spacing: 0) {
                     ForEach(ConnectorRegistry.all, id: \.id) { connector in
-                        Button {
-                            draft = ConnectionDraft(connector: connector, existing: nil)
-                        } label: {
-                            Label(connector.name, icon: connector.icon)
+                        if connector.id != ConnectorRegistry.all.first?.id { Divider().padding(.leading, 54) }
+                        SettingsRow(icon: connector.icon, title: connector.name, detail: connector.summary) {
+                            Button {
+                                draft = ConnectionDraft(connector: connector, existing: nil)
+                            } label: {
+                                Label("Add", icon: .plus, size: 13)
+                            }
+                            .buttonStyle(LibraryButtonStyle(compact: true))
+                            .accessibilityLabel("Add \(connector.name)")
                         }
                     }
                 }
-                .fixedSize()
-                Spacer()
-                Button("Sync All Now") { center.syncAll() }
-                    .disabled(!center.connections.contains { $0.enabled })
+                .settingsCard()
+                Text("You can add multiple accounts or feeds from the same service.")
+                    .font(.callout)
+                    .foregroundStyle(LibraryPalette.muted)
             }
 
+            Divider()
             Label {
-                Text("Sign-ins are stored in your Mac's Keychain. Kept contacts only the services you connect, about every half hour while it is running.")
+                Text("Kept reads your connected services about every 30 minutes while running. Sign-ins stay in your Mac’s Keychain.")
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
                 KeptIcon.shieldCheck.image()
             }
             .font(.callout)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(LibraryPalette.muted)
         }
-        .padding(20)
         .sheet(item: $draft) { draft in
             ConnectSheet(draft: draft)
         }
@@ -129,11 +118,9 @@ private struct ConnectionRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            (connection.connector?.icon ?? .question).image()
-                .foregroundStyle(LibraryPalette.accent)
-                .frame(width: 22)
+            SettingsSymbol(connection.connector?.icon ?? .question)
             VStack(alignment: .leading, spacing: 1) {
-                Text(connection.name)
+                Text(connection.name).fontWeight(.medium)
                 Text(status)
                     .font(.caption)
                     .foregroundStyle(connection.lastError != nil && !isSyncing ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
@@ -200,12 +187,10 @@ private struct ConnectSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 12) {
-                connector.icon.image(size: 24)
-                    .foregroundStyle(LibraryPalette.accent)
-                    .frame(width: 32)
+                SettingsSymbol(connector.icon)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(draft.existing == nil ? "Connect \(connector.name)" : "Edit \(draft.existing!.name)")
-                        .font(.headline)
+                        .font(.system(size: 19, weight: .semibold))
                     Text(connector.summary)
                         .font(.callout)
                         .foregroundStyle(.secondary)
@@ -237,6 +222,9 @@ private struct ConnectSheet: View {
                 }
             }
             .textFieldStyle(.roundedBorder)
+            .controlSize(.large)
+            .padding(14)
+            .settingsCard()
 
             if let help = connector.help {
                 VStack(alignment: .leading, spacing: 3) {
@@ -264,15 +252,17 @@ private struct ConnectSheet: View {
                 Spacer()
                 if working { ProgressView().controlSize(.small) }
                 Button("Cancel", role: .cancel) { dismiss() }
+                    .buttonStyle(LibraryButtonStyle())
                     .keyboardShortcut(.cancelAction)
                 Button(draft.existing == nil ? "Connect" : "Save") { connect() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(LibraryButtonStyle(prominent: true))
                     .keyboardShortcut(.defaultAction)
                     .disabled(working || !isComplete)
             }
         }
-        .padding(20)
-        .frame(width: 440)
+        .padding(24)
+        .frame(width: 490)
+        .background(LibraryPalette.canvas)
     }
 
     private func connect() {

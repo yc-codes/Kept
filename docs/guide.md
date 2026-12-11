@@ -2,7 +2,7 @@
 
 [Back to Kept](../README.md)
 
-## Install the beta
+## Install Kept
 
 Kept requires macOS 14 Sonoma or later. Download the archive for your processor from
 [GitHub Releases](https://github.com/yc-codes/Kept/releases).
@@ -12,7 +12,7 @@ Kept requires macOS 14 Sonoma or later. Download the archive for your processor 
 | An Apple M-series chip | `Kept-macOS-arm64.zip` |
 | An Intel processor | `Kept-macOS-x86_64.zip` |
 
-Unzip the archive, move **Kept.app** to Applications, and open it. Beta builds are ad-hoc signed
+Unzip the archive, move **Kept.app** to Applications, and open it. Release builds are ad-hoc signed
 and unnotarized. If macOS blocks the first launch, you can build from source below.
 
 Press **⌃⌥S** to save your first snip. Paste it immediately, or press **⌃⌥K** to find it later.
@@ -39,7 +39,7 @@ The bundle includes the Share extension and the read-only `kept-mcp` server.
 | Automatically save copied items | Turn on copied images, links, or text in **Settings › Capture**. Each source is off by default. |
 | Import an image or GIF | Drag it into the library, open it with Kept, or choose **File › Import Images…** (**⌘O**). GIFs keep their animation. |
 | Save from another app | Open Kept once, then choose **Share › Kept** in the other app. Share one link, image, or selection of text at a time. If Kept is missing, enable it in the Share menu’s extension settings. |
-| Find something you saved | Search the library or press **⌃⌥K** to open Quick Search from another app. Search matches titles, saved text and URLs, notes, and text recognized in images. |
+| Find something you saved | Press **⌘F** to search the library or **⌃⌥K** to open Quick Search from another app. Search matches titles, saved text and URLs, notes, and text recognized in images. |
 
 Select an item and open the inspector to edit its title or add a note. Use the **Favorites** filter
 to find starred items. Change the theme, accent color, card size and other display options in **Settings › Appearance** and the global shortcuts in

@@ -33,21 +33,19 @@ struct WelcomeView: View {
                 Spacer()
                 HStack(spacing: 6) {
                     ForEach(0...lastStep, id: \.self) { index in
-                        Circle()
+                        Capsule()
                             .fill(index == step ? AnyShapeStyle(LibraryPalette.accent) : AnyShapeStyle(Color.secondary.opacity(0.3)))
-                            .frame(width: 6, height: 6)
+                            .frame(width: index == step ? 18 : 6, height: 6)
                     }
                 }
                 Spacer()
                 if step < lastStep {
-                    // Prominent style so the button takes Kept's accent; a plain default button is always
-                    // drawn in the macOS accent colour.
                     Button("Continue") { step += 1 }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(LibraryButtonStyle(prominent: true))
                         .keyboardShortcut(.defaultAction)
                 } else {
                     Button(practiceSnip == nil ? "Skip for Now" : "Open Library", action: finish)
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(LibraryButtonStyle(prominent: true))
                         .keyboardShortcut(.defaultAction)
                 }
             }
@@ -74,18 +72,18 @@ struct WelcomeView: View {
             CaptureStack()
             VStack(spacing: 6) {
                 Text("Welcome to Kept")
-                    .font(LibraryPalette.heading(38))
-                Text("A library for the things worth keeping, stored on this Mac.")
+                    .font(.system(size: 35, weight: .semibold, design: .serif))
+                Text("Your private capture library, right on this Mac.")
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
             VStack(alignment: .leading, spacing: 16) {
                 point(.cornersOut, "Snip and keep working",
-                      "Drag over part of your screen. It is on your clipboard to paste, and saved in your library.")
+                      "Drag over part of your screen. Kept saves the snip and puts it on your clipboard, ready to paste.")
                 point(.note, "Remember why",
                       "Add your own note to anything. Kept also reads the text inside images so you can search it.")
-                point(.magnifyingGlass, "Find it again, or ask",
+                point(.magnifyingGlass, "Search from anywhere",
                       "Browse the library, search from any app, or let Claude Code and Codex look things up for you.")
             }
             .padding(.top, 4)
@@ -109,7 +107,7 @@ struct WelcomeView: View {
     private func header(_ title: String, _ detail: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(LibraryPalette.heading(32))
+                .font(.system(size: 29, weight: .semibold, design: .serif))
             Text(detail)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -185,7 +183,7 @@ struct WelcomeView: View {
                 VStack(spacing: 14) {
                     SnipDemo()
                     Button("Take a Practice Snip") { AppServices.shared.snip() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(LibraryButtonStyle(prominent: true))
                         .controlSize(.large)
                     Text("or press \(settings.snipShortcut.display), then drag. Press Esc to cancel; a cancelled snip saves nothing.")
                         .font(.callout)

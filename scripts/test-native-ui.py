@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import plistlib
 import subprocess
 import tempfile
 import uuid
@@ -10,6 +11,31 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def check_icons(bundle, work):
+    def icon_path(module):
+        info = plistlib.loads((module / "Contents/Info.plist").read_bytes())
+        return module / "Contents/Resources" / (info["CFBundleIconFile"] + ".icns")
+
+    icon = icon_path(bundle)
+    share = icon_path(bundle / "Contents/PlugIns/KeptShare.appex")
+    if icon.read_bytes() != share.read_bytes():
+        raise AssertionError("App and Share extension icons differ")
+
+    # Compare decoded pixels. iconutil may rewrite PNG metadata during packaging.
+    icons = work / "Kept.iconset"
+    subprocess.run(["iconutil", "-c", "iconset", icon, "-o", icons], check=True)
+    def pixels(image):
+        bmp = work / "icon.bmp"
+        subprocess.run(["sips", "-s", "format", "bmp", image, "--out", bmp],
+                       check=True, stdout=subprocess.DEVNULL)
+        data = bmp.read_bytes()
+        return data[int.from_bytes(data[10:14], 'little'):]
+
+    if pixels(icons / "icon_256x256.png") != pixels(ROOT / "website/assets/kept-icon.png"):
+        raise AssertionError("Refresh website/assets/kept-icon.png from build/AppIcon.iconset/icon_256x256.png")
+    print("PASS app, Share extension and website icons", flush=True)
 
 
 def run_matrix(app, work, jobs):
@@ -44,6 +70,8 @@ def run_matrix(app, work, jobs):
         # The window is rarely the active one, and an inactive window dims its Copy button past reading.
         ("inspector", {"KEPT_SNAPSHOT_SHOW": "select", "KEPT_SNAPSHOT_IMPORT": sample},
          ["kept-icon", "Why did you save this", "Open", "Details"]),
+        ("compact-inspector", {"KEPT_SNAPSHOT_SHOW": "select", "KEPT_SNAPSHOT_IMPORT": sample,
+                               "KEPT_SNAPSHOT_COMPACT": "1"}, ["All Items", "Search", "kept-icon", "Open"]),
         ("quick-search", {"KEPT_SNAPSHOT_SHOW": "quick"}, ["Search Kept", "Nothing kept yet", "Close"]),
         ("quick-search-populated", {"KEPT_SNAPSHOT_SHOW": "quick", "KEPT_SNAPSHOT_IMPORT": sample},
          ["Search Kept", "kept-icon", "Show in Library"]),
@@ -66,7 +94,7 @@ def run_matrix(app, work, jobs):
                 subprocess.run(["defaults", "write", suite, "theme", "-string", name.split("-")[1]], check=True)
             if name == "library-list":
                 subprocess.run(["defaults", "write", suite, "libraryViewMode", "-string", "list"], check=True)
-            if name == "inspector":
+            if name in ("inspector", "compact-inspector"):
                 subprocess.run(["defaults", "write", suite, "libraryShowInspector", "-bool", "true"], check=True)
 
             log = destination / "app.log"
@@ -106,4 +134,5 @@ if __name__ == "__main__":
     if not executable.is_file():
         parser.error("Build Kept.app with scripts/build-app.sh first")
     with tempfile.TemporaryDirectory(prefix="kept-native-ui-") as directory:
+        check_icons(args.app.resolve(), Path(directory))
         raise SystemExit(run_matrix(executable, Path(directory), max(1, args.jobs)))

@@ -87,6 +87,14 @@ final class AppServices {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // Read from this bundle even if Launch Services still has an older Kept registered.
+        if let url = Bundle.main.url(forResource: "Kept", withExtension: "icns"),
+           let icon = NSImage(contentsOf: url) {
+            NSApp.applicationIconImage = icon
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppServices.shared.start()
     }
@@ -97,6 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 @main
 struct KeptApp: App {
+    @FocusedValue(\.findInKept) private var findInKept
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @ObservedObject private var settings = AppServices.shared.settings
     private let services = AppServices.shared
@@ -109,7 +118,7 @@ struct KeptApp: App {
                 .defaultAppStorage(KeptDefaults.store)
                 .frame(minWidth: 780, minHeight: 480)
         }
-        .windowToolbarStyle(.unifiedCompact(showsTitle: false))
+        .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1160, height: 740)
         .commands {
             CommandGroup(replacing: .newItem) {
@@ -125,6 +134,11 @@ struct KeptApp: App {
                 Divider()
                 Button("Quick Search…") { services.quickPanel.toggle() }
                     .keyboardShortcut("k", modifiers: [.command])
+            }
+            CommandGroup(after: .textEditing) {
+                Button("Find in Library") { findInKept?() }
+                    .keyboardShortcut("f", modifiers: .command)
+                    .disabled(findInKept == nil)
             }
             CommandGroup(replacing: .help) {
                 Button("Show Welcome…") {

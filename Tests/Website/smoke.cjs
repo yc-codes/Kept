@@ -5,7 +5,7 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 const url = pathToFileURL(resolve(__dirname, '../../website/index.html')).href;
-const filterCounts = { all: 6, image: 3, link: 1, text: 2, favorites: 1 };
+const filterCounts = { all: 15, snip: 3, image: 9, link: 3, text: 3, favorites: 3 };
 
 async function withBrowser(run) {
   const browser = await chromium.launch({ executablePath: process.env.KEPT_TEST_CHROME });
@@ -34,6 +34,10 @@ test('website demo, all filters, keyboard detail, theme persistence and responsi
       assert.equal(await page.locator('[data-filter][aria-pressed=true]').count(), 1);
     }
 
+    await page.getByRole('button', { name: 'List view' }).click();
+    assert.equal(await page.locator('#results').getAttribute('data-view'), 'list');
+    await page.getByRole('button', { name: 'Grid view' }).click();
+    assert.equal(await page.locator('#results').getAttribute('data-view'), 'grid');
     await search.fill('light ridge');
     assert.equal(await cards.count(), 1);
     const alpine = cards.first();
@@ -42,18 +46,25 @@ test('website demo, all filters, keyboard detail, theme persistence and responsi
     const dialog = page.getByRole('dialog');
     await dialog.waitFor();
     assert.equal(await dialog.getByRole('heading').textContent(), 'Alpine morning');
-    assert.match(await dialog.textContent(), /Favorite.*Note/s);
+    assert.match(await dialog.textContent(), /light across the ridge/);
+    const favorite = dialog.getByRole('button', { name: 'Remove from Favorites' });
+    await favorite.click();
+    assert.equal(await page.locator('#favorite').getAttribute('aria-pressed'), 'false');
+    await dialog.getByRole('button', { name: 'Add to Favorites' }).click();
+    assert.equal(await page.locator('#favorite').getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
+    await page.locator('#results .capture:focus').waitFor({ timeout: 2000 });
     assert.equal(await alpine.evaluate(element => element === document.activeElement), true);
 
     await filter('link').click();
     assert.equal(await cards.count(), 0);
-    assert.match(await page.locator('#result-count').textContent(), /No matching captures/);
-    await search.fill('FIELD moodboard');
+    assert.equal(await page.locator('#result-count').textContent(), '0 items');
+    assert.ok(await page.getByText('No matching captures').isVisible());
+    await search.fill('FIGMA moodboard');
     assert.equal(await cards.count(), 1);
     await cards.first().click();
-    assert.match(await dialog.textContent(), /https:\/\/example\.com\/field-notes/);
+    assert.match(await dialog.textContent(), /https:\/\/www\.figma\.com\/community/);
     await dialog.getByRole('button', { name: 'Close capture' }).click();
     await dialog.waitFor({ state: 'hidden' });
 
@@ -85,14 +96,20 @@ test('website demo, all filters, keyboard detail, theme persistence and responsi
       assert.equal(copied, expected);
     }
 
-    const theme = page.getByRole('button', { name: 'Switch to light theme' });
-    await theme.click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
-    assert.match(await page.locator('#library-shot').getAttribute('src'), /library-light\.webp/);
-    await page.reload();
-    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
-    await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    await page.getByRole('button', { name: 'Dark mode' }).click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    await page.reload();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    await page.getByRole('button', { name: 'Light mode' }).click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    await page.getByRole('link', { name: 'Watch demo' }).click();
+    const film = page.locator('#films video:visible');
+    assert.match(await film.getAttribute('src'), /find-image\.mp4/);
+    await page.getByRole('button', { name: 'Revisit a link' }).click();
+    assert.match(await film.getAttribute('src'), /saved-link\.mp4/);
+    await page.keyboard.press('Escape');
+    await page.locator('#films').waitFor({ state: 'hidden' });
     for (const width of [1440, 768, 375]) {
       await page.setViewportSize({ width, height: 900 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `layout at ${width}px`);
@@ -107,28 +124,29 @@ test('website demo, all filters, keyboard detail, theme persistence and responsi
       Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage unavailable'); } });
     });
     await restricted.goto(url);
-    await restricted.getByRole('button', { name: 'Switch to light theme' }).click();
-    assert.equal(await restricted.locator('html').getAttribute('data-theme'), 'light');
+    await restricted.getByRole('button', { name: 'Dark mode' }).click();
+    assert.equal(await restricted.locator('html').getAttribute('data-theme'), 'dark');
   });
 });
 
-test('published beta downloads and local OCR feature catalog work without JavaScript', async () => {
+test('published downloads and local OCR feature catalog work without JavaScript', async () => {
   await withBrowser(async browser => {
     const page = await browser.newPage({ javaScriptEnabled: false });
     await page.goto(url);
     const release = 'https://github.com/yc-codes/Kept/releases';
-    const tag = 'v0.1.0-beta.1';
-    for (const [name, arch] of [['Download ARM64', 'arm64'], ['Download x86_64', 'x86_64']]) {
+    const tag = 'v0.2.0';
+    for (const [name, arch] of [['Apple silicon', 'arm64'], ['Intel Mac', 'x86_64']]) {
       const link = page.getByRole('link', { name });
       assert.equal(await link.getAttribute('href'), `${release}/download/${tag}/Kept-macOS-${arch}.zip`);
       assert.ok(await link.isVisible());
     }
     assert.equal(await page.getByRole('link', { name: 'Release notes' }).getAttribute('href'), `${release}/tag/${tag}`);
     assert.equal(await page.getByRole('link', { name: 'Features', exact: true }).getAttribute('href'), '#features');
-    assert.match(await page.locator('.ocr-feature').innerText(), /Recognition and full-text search run on your Mac/);
-    assert.equal(await page.locator('#features .features article').count(), 6);
-    assert.match(await page.locator('#features .feature-agent').innerText(), /read-only.*MCP server/s);
-    assert.match(await page.locator('.download-note').innerText(), /not yet notarized/);
+    assert.match(await page.locator('#features').innerText(), /Text recognition runs on your Mac/);
+    assert.equal(await page.locator('#features .features article').count(), 3);
+    assert.match(await page.locator('#agents .privacy').innerText(), /MCP server.*read-only/s);
+    assert.match(await page.locator('#get-kept').innerText(), /isn’t notarized/);
+    assert.ok(await page.locator('.library-body noscript img').isVisible());
   });
 });
 

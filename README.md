@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/yc-codes/Kept/releases">Download beta</a> ·
+  <a href="https://github.com/yc-codes/Kept/releases">Download Kept</a> ·
   <a href="docs/guide.md">Documentation</a>
 </p>
 
@@ -34,7 +34,7 @@ Your library stays on your Mac, and text recognition runs locally.
 
 Requires macOS 14 Sonoma or later.
 
-Download the build for your Mac from [Releases](https://github.com/yc-codes/Kept/releases), unzip it, and move Kept to Applications. Beta builds are not notarized. If macOS blocks the app, you can build from source.
+Download the build for your Mac from [Releases](https://github.com/yc-codes/Kept/releases), unzip it, and move Kept to Applications. Release builds are not notarized. If macOS blocks the app, you can build from source.
 
 | Shortcut | Action |
 | --- | --- |

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 340" fill="#191916">
+  <rect width="450" height="340" fill="#ff592a"/>
+  <text font-family="Helvetica Neue,Arial,sans-serif" font-size="121" font-weight="bold" letter-spacing="-9" x="19" y="113">Forma</text>
+  <text font-family="Arial,sans-serif" font-size="45" x="348" y="63">®</text>
+  <path id="ribbon" d="M-10 221C166 221 150 139 263 139S356 231 460 190v19C351 250 352 155 263 155S166 241-10 241Z"/>
+  <use href="#ribbon" y="23"/><use href="#ribbon" y="46"/><use href="#ribbon" y="69"/><use href="#ribbon" y="92"/><use href="#ribbon" y="115"/><use href="#ribbon" y="138"/><use href="#ribbon" y="161"/><use href="#ribbon" y="184"/>
+  <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".59" numOctaves="3" stitchTiles="stitch"/></filter>
+  <rect width="100%" height="100%" filter="url(#paper)" opacity=".28"/>
+</svg>

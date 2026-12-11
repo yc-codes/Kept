@@ -12,17 +12,19 @@ struct LibraryView: View {
     @Local private var previewURL: URL? = nil
     @Local private var pendingDelete: Item? = nil
     @Local private var dropTargeted = false
+    @Local private var columns = NavigationSplitViewVisibility.all
+    @FocusState private var searching: Bool
 
     var body: some View {
-        NavigationSplitView {
-            SidebarView()
-                .navigationSplitViewColumnWidth(min: 180, ideal: 202, max: 280)
+        NavigationSplitView(columnVisibility: $columns) {
+            SidebarView(columns: $columns)
+                .navigationSplitViewColumnWidth(min: 194, ideal: 218, max: 280)
         } detail: {
             content
                 .inspector(isPresented: inspectorBinding) {
                     Group {
                         if let item = library.selectedItem {
-                            InspectorView(item: item, onDelete: { pendingDelete = item })
+                            InspectorView(item: item, onClose: { showInspector = false }, onDelete: { pendingDelete = item })
                                 .id(item.id)
                         } else {
                             ContentUnavailableView {
@@ -31,7 +33,7 @@ struct LibraryView: View {
                                 Text("Select an item to see its source and add a note.")
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(LibraryPalette.sidebar)
+                            .background(LibraryPalette.canvas)
                         }
                     }
                     .inspectorColumnWidth(min: 260, ideal: 310, max: 420)
@@ -39,26 +41,8 @@ struct LibraryView: View {
         }
         .navigationTitle("Kept")
         .keptTheme()
-        .searchable(text: $library.searchText, placement: .toolbar, prompt: "Search notes, text, and images")
-        .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                Picker("View", selection: $viewMode) {
-                    Label("Grid", icon: .squaresFour).tag("grid")
-                    Label("List", icon: .listBullets).tag("list")
-                }
-                .pickerStyle(.segmented)
-                .help("Show items as a grid or a list")
-
-                Button {
-                    showInspector.toggle()
-                } label: {
-                    Label("Inspector", icon: .inspector)
-                }
-                .accessibilityLabel(showInspector ? "Hide inspector" : "Show inspector")
-                .help("Show or hide the inspector")
-                .disabled(library.items.isEmpty)
-            }
-        }
+        .toolbar(.hidden, for: .windowToolbar)
+        .focusedSceneValue(\.findInKept, { searching = true })
         .quickLookPreview($previewURL)
         .confirmationDialog(
             "Delete “\(pendingDelete?.displayTitle ?? "")”?", isPresented: deleteBinding, presenting: pendingDelete
@@ -118,7 +102,9 @@ struct LibraryView: View {
 
     private var content: some View {
         VStack(spacing: 0) {
-            libraryHeader
+            LibraryHeader(
+                viewMode: $viewMode, showInspector: $showInspector, columns: $columns,
+                searching: $searching, subtitle: subtitle)
 
             if library.items.isEmpty {
                 emptyState
@@ -152,72 +138,6 @@ struct LibraryView: View {
         }
     }
 
-    /// In a narrow pane the button gives up its label before the heading gives up its letters.
-    private var libraryHeader: some View {
-        ViewThatFits(in: .horizontal) {
-            header(compact: false)
-            header(compact: true)
-        }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 14)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(LibraryPalette.line).frame(height: 1)
-        }
-    }
-
-    private func header(compact: Bool) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(library.filter.title)
-                    .font(LibraryPalette.heading(28))
-                    .lineLimit(1)
-                    .minimumScaleFactor(compact ? 0.7 : 1)
-                    .accessibilityAddTraits(.isHeader)
-                Text(subtitle)
-                    .font(.callout.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            .fixedSize(horizontal: !compact, vertical: false)
-            Spacer(minLength: 0)
-            // A real prominent button for the main action: a Menu with a primary action ignores the
-            // prominent style on macOS and came out as a plain white button.
-            HStack(spacing: 6) {
-                Button {
-                    AppServices.shared.snip()
-                } label: {
-                    if compact {
-                        KeptIcon.cornersOut.image()
-                    } else {
-                        Label("Take Snip", icon: .cornersOut)
-                            .font(.callout.weight(.semibold))
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .accessibilityLabel("Take Snip")
-                .help("Take a snip (\(settings.snipShortcut.display))")
-
-                Menu {
-                    Button { library.saveClipboard() } label: {
-                        Label("Save Clipboard", icon: .clipboard)
-                    }
-                    Button { library.showImportPanel() } label: {
-                        Label("Import Images…", icon: .images)
-                    }
-                } label: {
-                    KeptIcon.plus.image()
-                }
-                .menuStyle(.button)
-                .buttonStyle(.bordered)
-                .menuIndicator(.hidden)
-                .accessibilityLabel("More ways to save")
-                .help("Save the clipboard or import images")
-            }
-            .controlSize(.large)
-            .fixedSize()
-        }
-    }
-
     @ViewBuilder
     private var emptyState: some View {
         if !library.searchText.isEmpty {
@@ -233,19 +153,36 @@ struct LibraryView: View {
         } else {
             VStack(spacing: 14) {
                 CaptureStack()
+                    .padding(.bottom, 8)
                 Text("Keep your first capture")
-                    .font(LibraryPalette.heading(32))
-                Text("Press \(settings.snipShortcut.display) to capture part of your screen, or drop images and links here.")
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 28, weight: .semibold, design: .serif))
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: 300)
-                Button("Import images…") { library.showImportPanel() }
-                    .buttonStyle(.link)
-                    .foregroundStyle(LibraryPalette.accent)
+                Text("Press \(settings.snipShortcut.display) to snip part of your screen, or drop images, links and text here.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(LibraryPalette.muted)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(3)
+                    .frame(maxWidth: 325)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { saveActions }
+                    VStack(spacing: 8) { saveActions }
+                }
+                .padding(.top, 6)
             }
-            .padding(24)
+            .padding(18)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    @ViewBuilder private var saveActions: some View {
+        Button { library.showImportPanel() } label: {
+            Label("Import Images…", icon: .images)
+        }
+        .buttonStyle(LibraryButtonStyle())
+        Button { library.saveClipboard() } label: {
+            Label("Save Clipboard", icon: .clipboard)
+        }
+        .buttonStyle(LibraryButtonStyle())
     }
 
     private func preview(_ item: Item) {
@@ -261,6 +198,7 @@ struct LibraryView: View {
 }
 
 struct SidebarView: View {
+    @Binding var columns: NavigationSplitViewVisibility
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var settings: CaptureSettings
     @FocusState private var focused: Bool
@@ -269,31 +207,29 @@ struct SidebarView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
-                    .frame(width: 28, height: 28)
+                    .frame(width: 38, height: 38)
                     .accessibilityHidden(true)
                 Text("Kept")
-                    .font(LibraryPalette.heading(20))
+                    .font(LibraryPalette.heading(22))
+                    .tracking(-0.7)
+                Spacer()
+                SidebarToggle(columns: $columns)
             }
             .padding(.horizontal, 16)
-            .padding(.top, 4)
-            .padding(.bottom, 12)
+            .padding(.top, 12)
+            .padding(.bottom, 18)
             .accessibilityAddTraits(.isHeader)
 
             // Drawn by hand rather than with a sidebar List, whose selection always takes the macOS accent
             // colour and would sit next to Kept's own.
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
+                    groupTitle("Library")
                     ForEach(Self.groups[0]) { row($0) }
-                    Text("Kinds")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .padding(.horizontal, 8)
-                        .padding(.top, 14)
-                        .padding(.bottom, 3)
-                        .accessibilityAddTraits(.isHeader)
+                    groupTitle("Kinds").padding(.top, 20)
                     ForEach(Self.groups[1]) { row($0) }
                 }
                 .padding(.horizontal, 10)
@@ -308,37 +244,69 @@ struct SidebarView: View {
             .accessibilityLabel("Library filters")
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(settings.paused ? AnyShapeStyle(Color.orange) : AnyShapeStyle(LibraryPalette.accent))
-                    .frame(width: 7, height: 7)
-                    .accessibilityHidden(true)
-                Text(settings.statusLine)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                Spacer(minLength: 0)
-                Button {
-                    settings.paused.toggle()
-                } label: {
-                    (settings.paused ? KeptIcon.play : .pause).image(size: 13)
-                        .frame(width: 24, height: 24)
-                        .contentShape(Rectangle())
+            VStack(spacing: 10) {
+                Button { AppServices.shared.quickPanel.show() } label: {
+                    HStack(spacing: 9) {
+                        KeptIcon.magnifyingGlass.image(size: 17)
+                        Text("Quick Search")
+                        Spacer(minLength: 0)
+                        KeyHint(settings.quickShortcut.display)
+                    }
+                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
-                .accessibilityLabel(settings.paused ? "Resume clipboard capture" : "Pause clipboard capture")
-                .help(settings.paused ? "Resume clipboard capture" : "Pause clipboard capture")
+                SettingsLink {
+                    HStack(spacing: 9) {
+                        Image(systemName: "gearshape").frame(width: 17)
+                        Text("Settings")
+                        Spacer()
+                        KeyHint("⌘,")
+                    }
+                    .contentShape(Rectangle())
+                }
+                Divider().padding(.vertical, 2)
+                captureStatus
             }
-            .padding(.leading, 14)
-            .padding(.trailing, 10)
-            .padding(.vertical, 10)
+            .buttonStyle(.plain)
+            .foregroundStyle(LibraryPalette.muted)
+            .padding(.horizontal, 19)
+            .padding(.vertical, 13)
             .background(LibraryPalette.sidebar)
-            .overlay(alignment: .top) {
-                Rectangle().fill(LibraryPalette.line).frame(height: 1)
-            }
         }
         .background(LibraryPalette.sidebar)
+    }
+
+    private func groupTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(LibraryPalette.muted)
+            .padding(.leading, 10)
+            .padding(.bottom, 6)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var captureStatus: some View {
+        HStack(spacing: 8) {
+            Circle()
+                .fill(settings.paused ? AnyShapeStyle(Color.orange) : AnyShapeStyle(Color.green))
+                .frame(width: 7, height: 7)
+                .accessibilityHidden(true)
+            Text(settings.statusLine)
+                .font(.caption)
+                .foregroundStyle(LibraryPalette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button {
+                settings.paused.toggle()
+            } label: {
+                (settings.paused ? KeptIcon.play : .pause).image(size: 13)
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(LibraryPalette.muted)
+            .accessibilityLabel(settings.paused ? "Resume clipboard capture" : "Pause clipboard capture")
+            .help(settings.paused ? "Resume clipboard capture" : "Pause clipboard capture")
+        }
     }
 
     private func row(_ filter: ItemFilter) -> some View {
@@ -370,7 +338,7 @@ private struct SidebarRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                filter.icon.image()
+                filter.icon.image(size: 18)
                     .foregroundStyle(selected ? AnyShapeStyle(LibraryPalette.accent) : AnyShapeStyle(.secondary))
                     .frame(width: 18)
                 Text(filter.title)
@@ -379,13 +347,13 @@ private struct SidebarRow: View {
                 Spacer(minLength: 4)
                 if showCount, count > 0 {
                     Text(count.formatted())
-                        .font(.callout.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 12, weight: .medium).monospacedDigit())
+                        .foregroundStyle(selected ? AnyShapeStyle(LibraryPalette.accent) : AnyShapeStyle(LibraryPalette.muted))
                 }
             }
             .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
-            .background(background, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+            .background(background, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -396,7 +364,7 @@ private struct SidebarRow: View {
     }
 
     private var background: AnyShapeStyle {
-        if selected { return AnyShapeStyle(LibraryPalette.accent.opacity(0.16)) }
+        if selected { return AnyShapeStyle(LibraryPalette.accent.opacity(0.12)) }
         return AnyShapeStyle(Color.primary.opacity(hovering ? 0.06 : 0))
     }
 }
@@ -438,8 +406,8 @@ struct ItemGrid: View {
 
     @EnvironmentObject private var settings: CaptureSettings
     @FocusState private var focused: Bool
-    private let padding: CGFloat = 24
-    private var spacing: CGFloat { settings.cardSize == .small ? 14 : 18 }
+    private let padding: CGFloat = 22
+    private var spacing: CGFloat { settings.cardSize == .small ? 12 : 16 }
     private var minCardWidth: CGFloat { settings.cardSize.minWidth }
 
     var body: some View {
@@ -468,7 +436,9 @@ struct ItemGrid: View {
                                 .onDrag { item.dragProvider }
                         }
                     }
-                    .padding(padding)
+                    .padding(.horizontal, padding)
+                    .padding(.top, 4)
+                    .padding(.bottom, padding)
                     .frame(minHeight: geometry.size.height, alignment: .top)
                     // A click on empty space clears the selection, as in Finder.
                     .background {
@@ -572,11 +542,11 @@ struct ItemTable: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            ForEach(Array(library.items.enumerated()), id: \.element.id) { index, item in
+                            ForEach(library.items) { item in
                                 ItemRow(
                                     item: item, columns: (columns.note, columns.source, columns.captured),
                                     shortDate: columns.shortDate,
-                                    selected: library.selectedID == item.id, striped: index.isMultiple(of: 2))
+                                    selected: library.selectedID == item.id)
                                     .id(item.id)
                                     .contentShape(Rectangle())
                                     .gesture(TapGesture(count: 2).onEnded { activate(item) })
@@ -643,7 +613,7 @@ struct ItemTable: View {
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(.secondary)
-        .padding(.leading, 12 + 10 + 24)
+        .padding(.leading, 12 + 10 + (columns.shortDate ? 0 : 52))
         .padding(.trailing, 12 + 10)
         .frame(height: 30)
         .overlay(alignment: .bottom) {
@@ -672,17 +642,19 @@ private struct ItemRow: View {
     let columns: (note: CGFloat, source: CGFloat, captured: CGFloat)
     var shortDate = false
     let selected: Bool
-    let striped: Bool
     @Local private var hovering = false
 
     var body: some View {
         HStack(spacing: 0) {
             HStack(spacing: 8) {
-                item.icon.image()
-                    .foregroundStyle(selected ? AnyShapeStyle(LibraryPalette.accent) : AnyShapeStyle(.secondary))
-                    .frame(width: 16)
-                    .accessibilityHidden(true)
+                if !shortDate {
+                    ItemPreview(item: item, compact: true)
+                        .frame(width: 44, height: 33)
+                        .clipShape(.rect(cornerRadius: 6))
+                        .accessibilityHidden(true)
+                }
                 Text(item.displayTitle)
+                    .fontWeight(.medium)
                     .lineLimit(1)
                 if item.favorite {
                     KeptIcon.starFill.image(size: 12)
@@ -703,8 +675,8 @@ private struct ItemRow: View {
                 .monospacedDigit()
         }
         .padding(.horizontal, 10)
-        .frame(height: 30)
-        .background(background, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .frame(height: 50)
+        .background(background, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .onHover { hovering = $0 }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -721,7 +693,7 @@ private struct ItemRow: View {
     private var background: AnyShapeStyle {
         if selected { return AnyShapeStyle(LibraryPalette.accent.opacity(0.18)) }
         if hovering { return AnyShapeStyle(Color.primary.opacity(0.06)) }
-        return AnyShapeStyle(Color.primary.opacity(striped ? 0 : 0.03))
+        return AnyShapeStyle(Color.clear)
     }
 }
 

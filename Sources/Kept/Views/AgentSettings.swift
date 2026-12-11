@@ -16,12 +16,7 @@ struct AgentSettingsTab: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Hand your captures to your coding agent").font(.headline)
-                Text("Snip a few bugs, then tell a connected agent “Kept fix last 4”. Agents can read your latest captures and search your library. They cannot add, change or delete anything.")
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            SettingsHeading("Agents", "Give a connected agent read-only access to your library. Try “Kept fix last 4” after capturing four bugs.")
             AgentDemo()
 
             if let problem = Self.serverProblem {
@@ -33,36 +28,30 @@ struct AgentSettingsTab: View {
 
             VStack(spacing: 0) {
                 ForEach(AgentClient.allCases) { client in
-                    if client != AgentClient.allCases.first { Divider().padding(.leading, 46) }
+                    if client != AgentClient.allCases.first { Divider().padding(.leading, 54) }
                     AgentRow(client: client)
                 }
             }
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color(nsColor: .separatorColor))
-            }
+            .settingsCard()
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Any other MCP client").font(.callout.weight(.medium))
+                Text("Any other MCP client").font(.headline)
                 HStack(alignment: .top, spacing: 8) {
                     Text(AgentLauncher.url.path)
                         .font(.system(.caption, design: .monospaced))
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(8)
-                        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color(nsColor: .separatorColor))
-                        }
+                        .padding(9)
+                        .settingsCard()
                     CopyButton(text: AgentLauncher.url.path)
                 }
-                Text("Run this as a stdio command. It stays the same when Kept moves or updates.")
+                Text("Use this path as the stdio command in your client.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
             Label {
-                Text("Your library stays on this Mac, but an agent that runs its model in the cloud sends whatever it reads from Kept to that provider.")
+                Text("Agents using cloud models can send the captures they read to their provider.")
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
                 KeptIcon.shieldWarning.image()
@@ -70,7 +59,6 @@ struct AgentSettingsTab: View {
             .font(.callout)
             .foregroundStyle(.secondary)
         }
-        .padding(20)
         .task { await agents.refresh() }
         // Coming back from a terminal or from the agent itself: show what changed there.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -104,9 +92,11 @@ private struct AgentRow: View {
     var body: some View {
         HStack(spacing: 12) {
             mark
-                .frame(width: 22)
+                .frame(width: 30, height: 30)
+                .background(LibraryPalette.inset, in: RoundedRectangle(cornerRadius: 8))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(client.name)
+                Text(client.name).fontWeight(.medium)
                 Text(caption)
                     .font(.caption)
                     .foregroundStyle(failure != nil || status == .broken ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
@@ -120,7 +110,7 @@ private struct AgentRow: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 9)
+        .padding(.vertical, 8)
         .accessibilityElement(children: .contain)
     }
 
@@ -128,7 +118,19 @@ private struct AgentRow: View {
         switch status {
         case .connected: KeptIcon.checkCircle.image().foregroundStyle(.green)
         case .broken: KeptIcon.warning.image().foregroundStyle(.orange)
-        default: KeptIcon.plugsConnected.image().foregroundStyle(.secondary)
+        default:
+            Image(systemName: clientSymbol)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(LibraryPalette.muted)
+        }
+    }
+
+    private var clientSymbol: String {
+        switch client {
+        case .claudeCode: return "terminal"
+        case .codex: return "chevron.left.forwardslash.chevron.right"
+        case .cursor: return "cursorarrow"
+        case .claudeDesktop: return "desktopcomputer"
         }
     }
 
@@ -136,11 +138,11 @@ private struct AgentRow: View {
         switch status {
         case .notConnected:
             Button("Connect") { Task { await agents.connect(client) } }
-                .controlSize(.small)
+                .buttonStyle(LibraryButtonStyle(compact: true))
                 .accessibilityLabel("Connect \(client.name)")
         case .broken:
             Button("Reconnect") { Task { await agents.connect(client) } }
-                .controlSize(.small)
+                .buttonStyle(LibraryButtonStyle(compact: true))
                 .accessibilityLabel("Reconnect \(client.name)")
         case .notInstalled:
             // The tool may still be somewhere Kept did not look: the command works from the user's terminal.
@@ -200,7 +202,7 @@ private struct CopyButton: View {
                 (copied ? KeptIcon.check : .copy).image()
             }
         }
-        .controlSize(title == nil ? .regular : .small)
+        .buttonStyle(LibraryButtonStyle(compact: true))
         .accessibilityLabel(copied ? "Copied" : title ?? "Copy")
         .help(title ?? "Copy")
     }

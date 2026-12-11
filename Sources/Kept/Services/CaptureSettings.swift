@@ -47,7 +47,7 @@ enum AccentChoice: String, CaseIterable, Identifiable {
     /// sRGB hex for light and dark appearances.
     var hex: (light: UInt32, dark: UInt32) {
         switch self {
-        case .terracotta: return (0xA93820, 0xFF9A79)
+        case .terracotta: return (0xBC471B, 0xFF995C)
         case .amber: return (0x8F5500, 0xFFC25C)
         case .green: return (0x2A7541, 0x7FD99A)
         case .teal: return (0x0B7478, 0x5CD6D0)

@@ -6,55 +6,35 @@ import UniformTypeIdentifiers
 struct CaptureSourceList: View {
     @EnvironmentObject private var settings: CaptureSettings
 
+    var includePause = false
+
     var body: some View {
         VStack(spacing: 0) {
-            row(
-                symbol: .cornersOut, title: "Region snips",
-                detail: "Only when you press \(settings.snipShortcut.display) and drag over part of the screen."
-            ) {
-                Text("On demand")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+            SettingsRow(icon: .cornersOut, title: "Region snips", detail: "Drag to capture a selection on demand.") {
+                KeyHint(settings.snipShortcut.display)
             }
-            Divider().padding(.leading, 46)
-            row(symbol: .image, title: "Copied images", detail: "Pictures and screenshots you copy in any app.") {
+            Divider().padding(.leading, 54)
+            SettingsRow(icon: .image, title: "Copied images", detail: "Photos and screenshots you copy.") {
                 Toggle("Copied images", isOn: $settings.captureImages).labelsHidden()
             }
-            Divider().padding(.leading, 46)
-            row(symbol: .link, title: "Copied links", detail: "Web addresses you copy, such as from the address bar.") {
+            Divider().padding(.leading, 54)
+            SettingsRow(icon: .link, title: "Copied links", detail: "Web addresses from any app.") {
                 Toggle("Copied links", isOn: $settings.captureLinks).labelsHidden()
             }
-            Divider().padding(.leading, 46)
-            row(symbol: .textAlignLeft, title: "Copied text", detail: "Any other text you copy. The broadest option.") {
+            Divider().padding(.leading, 54)
+            SettingsRow(icon: .textAlignLeft, title: "Copied text", detail: "All other text you copy.") {
                 Toggle("Copied text", isOn: $settings.captureText).labelsHidden()
+            }
+            if includePause {
+                Divider()
+                SettingsRow(icon: .pause, title: "Pause clipboard capture", detail: "Snips and manual saves still work.") {
+                    Toggle("Pause clipboard capture", isOn: $settings.paused).labelsHidden()
+                }
             }
         }
         .toggleStyle(.switch)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color(nsColor: .separatorColor))
-        }
-    }
-
-    private func row<Control: View>(
-        symbol: KeptIcon, title: String, detail: String, @ViewBuilder control: () -> Control
-    ) -> some View {
-        HStack(spacing: 12) {
-            symbol.image()
-                .foregroundStyle(LibraryPalette.accent)
-                .frame(width: 22)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                Text(detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 12)
-            control()
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
+        .controlSize(.small)
+        .settingsCard()
     }
 }
 
@@ -64,45 +44,46 @@ struct ExclusionsEditor: View {
     var height: CGFloat = 110
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            List(selection: $selection) {
-                ForEach(settings.excludedApps) { app in
-                    HStack(spacing: 8) {
-                        Image(nsImage: icon(for: app.bundleID))
-                            .resizable()
-                            .frame(width: 18, height: 18)
-                        Text(app.name)
+        VStack(alignment: .leading, spacing: 7) {
+            VStack(spacing: 0) {
+                if !settings.excludedApps.isEmpty {
+                    List(selection: $selection) {
+                        ForEach(settings.excludedApps) { app in
+                            HStack(spacing: 8) {
+                                Image(nsImage: icon(for: app.bundleID))
+                                    .resizable()
+                                    .frame(width: 18, height: 18)
+                                Text(app.name)
+                            }
+                            .tag(app.bundleID)
+                        }
                     }
-                    .tag(app.bundleID)
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .frame(height: height)
+                    Divider()
                 }
-            }
-            .listStyle(.bordered)
-            // An empty list is one line of text; it grows to full height once there is something in it.
-            .frame(height: settings.excludedApps.isEmpty ? 40 : height)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color(nsColor: .separatorColor))
-            }
-            .overlay {
-                if settings.excludedApps.isEmpty {
-                    Text("No extra apps excluded")
+                HStack(spacing: 8) {
+                    Text(settings.excludedApps.isEmpty ? "No extra apps excluded" : "Excluded from clipboard capture")
+                        .foregroundStyle(LibraryPalette.muted)
                         .font(.callout)
-                        .foregroundStyle(.tertiary)
+                    Spacer()
+                    Button("Add App…", action: addApp)
+                    Button("Remove") {
+                        settings.excludedApps.removeAll { $0.bundleID == selection }
+                        selection = nil
+                    }
+                    .disabled(selection == nil)
                 }
+                .buttonStyle(LibraryButtonStyle(compact: true))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
             }
-            HStack(spacing: 8) {
-                Button("Add App…", action: addApp)
-                Button("Remove") {
-                    settings.excludedApps.removeAll { $0.bundleID == selection }
-                    selection = nil
-                }
-                .disabled(selection == nil)
-                Spacer()
-            }
-            .controlSize(.small)
-            Text("Nothing copied in these apps is saved. Password managers and items apps mark as private are always skipped.")
+            .settingsCard()
+            Label("Kept skips excluded apps, supported password managers and private clipboard items.",
+                  icon: .shieldCheck, size: 14)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(LibraryPalette.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -147,8 +128,9 @@ struct ShortcutRecorder: View {
         Button(action: { recording ? stop() : start() }) {
             Text(recording ? (rejected ? "Already used" : "Press shortcut…") : shortcut.display)
                 .font(.system(.body, design: .rounded).weight(.medium))
-                .frame(minWidth: 118)
+                .frame(minWidth: 98)
         }
+        .buttonStyle(LibraryButtonStyle(prominent: recording, compact: true))
         .help("Click, then press a key combination that includes ⌘, ⌥ or ⌃")
         .onDisappear(perform: stop)
         // Recording must not outlive the window's focus, or shortcuts would stay switched off.
@@ -197,16 +179,15 @@ struct ShortcutRows: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(spacing: 0) {
-                row("Take a snip", "Drag over part of the screen. It is copied and saved.",
-                    $settings.snipShortcut, other: settings.quickShortcut)
-                Divider().padding(.leading, 12)
-                row("Quick search", "Find and copy a saved item from any app.",
-                    $settings.quickShortcut, other: settings.snipShortcut)
+                SettingsRow(icon: .cornersOut, title: "Take a snip", detail: "Copy and save part of your screen.") {
+                    ShortcutRecorder(shortcut: $settings.snipShortcut, other: settings.quickShortcut)
+                }
+                Divider().padding(.leading, 54)
+                SettingsRow(icon: .magnifyingGlass, title: "Quick search", detail: "Find a saved item from any app.") {
+                    ShortcutRecorder(shortcut: $settings.quickShortcut, other: settings.snipShortcut)
+                }
             }
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color(nsColor: .separatorColor))
-            }
+            .settingsCard()
             if let warning = settings.shortcutWarning {
                 Label {
                     Text(warning)
@@ -217,20 +198,5 @@ struct ShortcutRows: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    private func row(_ title: String, _ detail: String, _ binding: Binding<Shortcut>, other: Shortcut) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                Text(detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 12)
-            ShortcutRecorder(shortcut: binding, other: other)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
     }
 }

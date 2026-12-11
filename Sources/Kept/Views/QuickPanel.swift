@@ -40,7 +40,7 @@ private final class QuickPanel: NSPanel {
     /// Off while a snapshot is being rendered, when another app may take focus at any moment.
     var closesOnResignKey = true
 
-    override var canBecomeKey: Bool { true }
+    override var canBecomeKey: Bool { closesOnResignKey }
 
     override func sendEvent(_ event: NSEvent) {
         if event.type == .keyDown, keyHandler?(event) == true { return }
@@ -82,12 +82,17 @@ final class QuickPanelController {
         panel.contentView = NSHostingView(rootView: QuickSearchView(
             model: model, onCopy: { [weak self] in self?.copy($0) }, onOpen: { [weak self] in self?.openInLibrary($0) }))
 
-        let size = NSSize(width: 680, height: 440)
+        let size = NSSize(width: 730, height: 450)
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
         if let frame = screen?.visibleFrame {
             let origin = NSPoint(x: frame.midX - size.width / 2, y: frame.minY + frame.height * 0.62 - size.height / 2)
             panel.setFrame(NSRect(origin: origin, size: size), display: true)
+        }
+        if pinned {
+            // A snapshot should never receive keystrokes from the foreground app.
+            panel.orderFront(nil)
+            return
         }
         panel.makeKeyAndOrderFront(nil)
         // Focus asked for while the view is still being installed is sometimes dropped, leaving a panel
@@ -97,7 +102,7 @@ final class QuickPanelController {
 
     private func makePanel() -> QuickPanel {
         let panel = QuickPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 680, height: 440),
+            contentRect: NSRect(x: 0, y: 0, width: 730, height: 450),
             styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
@@ -150,11 +155,22 @@ struct QuickSearchView: View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 KeptIcon.magnifyingGlass.image(size: 20)
-                    .foregroundStyle(.secondary)
-                TextField("Search Kept", text: $model.query)
+                    .foregroundStyle(LibraryPalette.accent)
+                TextField("Search Kept", text: $model.query,
+                          prompt: Text("Search Kept").foregroundColor(LibraryPalette.muted))
                     .textFieldStyle(.plain)
                     .font(.system(size: 22, weight: .medium))
                     .focused($focused)
+                if !model.query.isEmpty {
+                    Button {
+                        model.query = ""
+                        focused = true
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear search")
+                }
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 14)
@@ -175,23 +191,13 @@ struct QuickSearchView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(spacing: 2) {
-                            ForEach(Array(model.results.enumerated()), id: \.element.id) { offset, item in
-                                QuickRow(item: item, selected: offset == model.index)
-                                    .id(item.id)
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        model.index = offset
-                                        onCopy(item)
-                                    }
-                            }
-                        }
-                        .padding(8)
-                    }
-                    .onChange(of: model.index) {
-                        if let id = model.current?.id { proxy.scrollTo(id) }
+                HStack(spacing: 0) {
+                    results
+                    Divider()
+                    if let item = model.current {
+                        QuickPreview(item: item)
+                            .id(item.id)
+                            .frame(width: 286)
                     }
                 }
             }
@@ -200,17 +206,18 @@ struct QuickSearchView: View {
             HStack(spacing: 14) {
                 Text(model.query.isEmpty ? (model.results.isEmpty ? "" : "Recent") : "\(model.results.count) \(model.results.count == 1 ? "result" : "results")")
                 Spacer()
-                // Only offer actions that have something to act on.
-                if !model.results.isEmpty {
-                    hint("↩", "Copy")
-                    hint("⌘↩", "Show in Library")
+                if let item = model.current {
+                    Button { onCopy(item) } label: { hint("↩", "Copy") }
+                    Button { onOpen(item) } label: { hint("⌘↩", "Show in Library") }
                 }
-                hint("esc", "Close")
+                Button { AppServices.shared.quickPanel.hide() } label: { hint("esc", "Close") }
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .buttonStyle(.plain)
+            .font(.callout)
+            .foregroundStyle(LibraryPalette.muted)
             .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .padding(.vertical, 10)
+            .background(LibraryPalette.sidebar)
         }
         .background(LibraryPalette.canvas)
         .keptTheme()
@@ -218,16 +225,71 @@ struct QuickSearchView: View {
         .onAppear { focused = true }
         .onChange(of: model.focusRequest) { focused = true }
     }
+
+    private var results: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 2) {
+                    ForEach(Array(model.results.enumerated()), id: \.element.id) { offset, item in
+                        QuickRow(item: item, selected: offset == model.index)
+                            .id(item.id)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                model.index = offset
+                                onCopy(item)
+                            }
+                    }
+                }
+                .padding(8)
+            }
+            .onChange(of: model.index) {
+                if let id = model.current?.id { proxy.scrollTo(id) }
+            }
+        }
+    }
+}
+
+private struct QuickPreview: View {
+    let item: Item
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ItemPreview(item: item, crop: false)
+                .frame(height: 174)
+                .clipShape(.rect(cornerRadius: 12))
+                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(LibraryPalette.line) }
+            HStack {
+                Text(item.displayTitle)
+                    .font(.system(size: 15, weight: .semibold))
+                    .lineLimit(2)
+                if item.favorite {
+                    KeptIcon.starFill.image(size: 14)
+                        .foregroundStyle(LibraryPalette.accent)
+                        .accessibilityLabel("Favorite")
+                }
+            }
+            if !item.note.isEmpty || item.kind == .link {
+                Text(item.note.isEmpty ? item.text : item.note)
+                    .font(.callout)
+                    .foregroundStyle(LibraryPalette.muted)
+                    .lineLimit(3)
+            }
+            Spacer(minLength: 0)
+            Label(item.sourceApp ?? item.method.label, icon: item.icon, size: 14)
+                .font(.caption)
+                .foregroundStyle(LibraryPalette.muted)
+                .lineLimit(1)
+        }
+        .padding(18)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(LibraryPalette.surface)
+    }
 }
 
 private extension QuickSearchView {
     func hint(_ keys: String, _ action: String) -> some View {
         HStack(spacing: 5) {
-            Text(keys)
-                .font(.caption.weight(.medium))
-                .padding(.horizontal, 5)
-                .padding(.vertical, 1)
-                .background(LibraryPalette.inset, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+            KeyHint(keys)
             Text(action)
         }
         .accessibilityElement(children: .combine)
@@ -241,10 +303,11 @@ private struct QuickRow: View {
     var body: some View {
         HStack(spacing: 10) {
             ItemPreview(item: item, compact: true)
-                .frame(width: 44, height: 34)
-                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .frame(width: 49, height: 38)
+                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.displayTitle)
+                    .fontWeight(.medium)
                     .lineLimit(1)
                 Text(detail)
                     .font(.caption)
@@ -253,13 +316,14 @@ private struct QuickRow: View {
             }
             Spacer(minLength: 8)
             Text(item.age())
+                .fixedSize()
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(
-            selected ? AnyShapeStyle(LibraryPalette.accent.opacity(0.18)) : AnyShapeStyle(Color.clear),
+            selected ? AnyShapeStyle(LibraryPalette.accent.opacity(0.12)) : AnyShapeStyle(Color.clear),
             in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -269,7 +333,7 @@ private struct QuickRow: View {
         if !item.note.isEmpty { return item.note.replacingOccurrences(of: "\n", with: " ") }
         switch item.kind {
         case .link: return item.text
-        case .text: return item.sourceApp ?? "Text"
+        case .text: return String(item.text.prefix(100))
         case .image:
             let firstLine = item.ocrText.split(whereSeparator: \.isNewline).first.map(String.init)
             return firstLine ?? item.sourceApp ?? "Image"

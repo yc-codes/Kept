@@ -2,6 +2,7 @@ import AppKit
 
 /// Development aid: renders Kept's own windows to PNG files so the UI can be reviewed without
 /// Screen Recording permission. Inactive unless `KEPT_SNAPSHOT_DIR` is set.
+///   KEPT_SNAPSHOT_COMPACT = 1                                  (minimum window size)
 ///   KEPT_SNAPSHOT_SHOW = welcome | quick | settings | select   (optional)
 ///   KEPT_SNAPSHOT_STEP = 0...3                                  (welcome step)
 ///   KEPT_SNAPSHOT_IMPORT = /a.png:/b.gif                        (files to import first)
@@ -45,7 +46,14 @@ enum DebugSnapshot {
     }
 
     private static func prepare(services: AppServices, show: String) {
-        NSApp.activate(ignoringOtherApps: true)
+        // SwiftUI restores window frames independently of the test defaults suite.
+        // Keep the compact case from resizing the next snapshot or a user's library.
+        if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("library") == true }) {
+            window.isRestorable = false
+            window.setFrameAutosaveName("")
+            let compact = environment["KEPT_SNAPSHOT_COMPACT"] == "1"
+            window.setContentSize(compact ? NSSize(width: 780, height: 480) : NSSize(width: 1160, height: 740))
+        }
         if let path = environment["KEPT_SNAPSHOT_IMPORT"] {
             services.library.importFiles(path.split(separator: ":").map { URL(fileURLWithPath: String($0)) })
         }
@@ -63,8 +71,7 @@ enum DebugSnapshot {
                 } catch { NSLog("Kept: snapshot connect failed: \(error)") }
             }
         }
-        // Activation finishes a moment after it is asked for and makes the library window key. The quick
-        // panel hides when it loses key, so anything shown over the library waits for that to be over.
+        // Let imports finish before selecting a capture or opening a secondary window.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             switch show {
             case "welcome": services.library.showWelcome = true

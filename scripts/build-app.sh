@@ -18,21 +18,19 @@ cp "$BIN/kept-mcp" "$APP/Contents/MacOS/kept-mcp"
 cp -R "$BIN/Kept_Kept.bundle" "$APP/Contents/Resources/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
-# App icon: drawn by scripts/make-icon.swift, cached until that script changes.
+# Generate the current mark for every size so switching branches or restoring a
+# build cache cannot put a stale icon back in a signed bundle.
 ICNS="build/AppIcon.icns"
-if [ ! -f "$ICNS" ] || [ scripts/make-icon.swift -nt "$ICNS" ]; then
-    SET="build/AppIcon.iconset"
-    rm -rf "$SET" && mkdir -p "$SET"
-    swift scripts/make-icon.swift build/icon-1024.png
-    for size in 16 32 128 256 512; do
-        sips -z "$size" "$size" build/icon-1024.png --out "$SET/icon_${size}x${size}.png" >/dev/null
-        double=$((size * 2))
-        sips -z "$double" "$double" build/icon-1024.png --out "$SET/icon_${size}x${size}@2x.png" >/dev/null
-    done
-    iconutil -c icns "$SET" -o "$ICNS"
-fi
-cp "$ICNS" "$APP/Contents/Resources/AppIcon.icns"
-
+SET="build/AppIcon.iconset"
+rm -rf "$SET" && mkdir -p "$SET"
+swift scripts/make-icon.swift build/icon-1024.png
+for size in 16 32 128 256 512; do
+    sips -z "$size" "$size" build/icon-1024.png --out "$SET/icon_${size}x${size}.png" >/dev/null
+    double=$((size * 2))
+    sips -z "$double" "$double" build/icon-1024.png --out "$SET/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$SET" -o "$ICNS"
+cp "$ICNS" "$APP/Contents/Resources/Kept.icns"
 swift scripts/make-icon.swift "$APP/Contents/Resources/KeptMenu.png" --menu-mark
 
 # A certificate keeps macOS privacy grants stable across builds. CI and local
@@ -40,7 +38,8 @@ swift scripts/make-icon.swift "$APP/Contents/Resources/KeptMenu.png" --menu-mark
 SIGN=(--sign "${KEPT_SIGN_IDENTITY:--}")
 
 EXT="$APP/Contents/PlugIns/KeptShare.appex"
-mkdir -p "$EXT/Contents/MacOS"
+mkdir -p "$EXT/Contents/MacOS" "$EXT/Contents/Resources"
+cp "$ICNS" "$EXT/Contents/Resources/Kept.icns"
 cp ShareExtension/Info.plist "$EXT/Contents/Info.plist"
 xcrun swiftc -target "$(uname -m)-apple-macos14.0" -application-extension -parse-as-library \
     ShareExtension/ShareViewController.swift -Xlinker -e -Xlinker _NSExtensionMain \

@@ -227,33 +227,70 @@ private struct ShortcutDemo: View {
 
 /// A small stack of saved media, shared by onboarding and the empty library.
 struct CaptureStack: View {
-    @Environment(\.keptAccent) private var accentChoice
-
     var body: some View {
         ZStack {
-            tile(.textAlignLeft, background: LibraryPalette.surface, ink: .secondary)
-                .rotationEffect(.degrees(-14))
-                .offset(x: -48, y: 7)
-            tile(.link, background: LibraryPalette.selection, ink: .primary)
-                .rotationEffect(.degrees(15))
-                .offset(x: 48, y: 4)
-            tile(.cornersOut, background: accentChoice.color, ink: LibraryPalette.surface)
-                .rotationEffect(.degrees(-5))
+            card(LibraryPalette.paper) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("“")
+                        .font(.system(size: 36, weight: .bold, design: .serif))
+                        .foregroundStyle(LibraryPalette.accent)
+                        .frame(height: 14)
+                    ForEach([56, 48, 54, 33], id: \.self) { length in
+                        Capsule().fill(LibraryPalette.paperInk.opacity(0.35))
+                            .frame(width: CGFloat(length), height: 3)
+                    }
+                }
+            }
+            .rotationEffect(.degrees(-15))
+            .offset(x: -65, y: 6)
+            card(Color(red: 0.16, green: 0.23, blue: 0.34)) {
+                Image(systemName: "globe")
+                    .font(.system(size: 40, weight: .ultraLight))
+                    .foregroundStyle(.white.opacity(0.75))
+            }
+            .rotationEffect(.degrees(14))
+            .offset(x: 65, y: 7)
+            card(.white) {
+                Canvas { context, size in
+                    let box = Path(CGRect(origin: .zero, size: size))
+                    context.fill(box, with: .linearGradient(Gradient(colors: [
+                        Color(red: 0.54, green: 0.72, blue: 0.86),
+                        Color(red: 1, green: 0.82, blue: 0.58)
+                    ]), startPoint: .zero, endPoint: CGPoint(x: 0, y: 56)))
+                    context.fill(Path(ellipseIn: CGRect(x: 50, y: 12, width: 21, height: 21)),
+                                 with: .color(Color(red: 1, green: 0.96, blue: 0.81)))
+                    let ridges: [(Color, [CGFloat])] = [
+                        (Color(red: 0.79, green: 0.46, blue: 0.29), [45, 31, 25, 35, 41, 30, 34]),
+                        (Color(red: 0.32, green: 0.39, blue: 0.37), [39, 42, 51, 52, 44, 41, 33]),
+                        (Color(red: 0.12, green: 0.25, blue: 0.25), [43, 49, 55, 59, 57, 51, 48])
+                    ]
+                    for (color, heights) in ridges {
+                        var ridge = Path()
+                        ridge.move(to: CGPoint(x: 0, y: size.height))
+                        for (index, height) in heights.enumerated() {
+                            ridge.addLine(to: CGPoint(x: CGFloat(index) * size.width / 6, y: height))
+                        }
+                        ridge.addLine(to: CGPoint(x: size.width, y: size.height))
+                        context.fill(ridge, with: .color(color))
+                    }
+                }
+                .frame(width: 84, height: 70)
+                .clipShape(.rect(cornerRadius: 5))
+                .offset(y: -4)
+            }
+            .rotationEffect(.degrees(-4))
         }
-        .frame(width: 210, height: 110)
+        .frame(width: 245, height: 120)
         .accessibilityHidden(true)
     }
 
-    private func tile(_ symbol: KeptIcon, background: Color, ink: Color) -> some View {
-        RoundedRectangle(cornerRadius: 12)
-            .fill(background)
-            .overlay {
-                RoundedRectangle(cornerRadius: 12).strokeBorder(LibraryPalette.line)
-            }
-            .overlay {
-                symbol.image(size: 30).foregroundStyle(ink)
-            }
-            .frame(width: 78, height: 80)
+    private func card(_ color: Color, @ViewBuilder content: () -> some View) -> some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(color)
+            .frame(width: 96, height: 92)
+            .overlay { content() }
+            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.black.opacity(0.07)) }
+            .shadow(color: .black.opacity(0.12), radius: 6, y: 4)
     }
 }
 
